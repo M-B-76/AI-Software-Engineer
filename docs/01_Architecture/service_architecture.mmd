@@ -1,0 +1,55 @@
+---
+config:
+  layout: elk
+  flowchart:
+    curve: stepBefore
+---
+flowchart LR
+  subgraph ingress[Ingress and Access]
+    direction TB
+    APIGateway([API Gateway])
+    AuthenticationService[Authentication Service]
+  end
+  subgraph data[Data and Retrieval]
+    direction TB
+    RepositoryService[(Repository Service)]
+    GraphService[Graph Service]
+    EmbeddingService[Embedding Service]
+    RetrievalService[Retrieval Service]
+  end
+  subgraph reasoning[Planning and Inference]
+    direction TB
+    PlanningService[Planning Service]
+    InferenceService[Inference Service]
+    NotificationService[Notification Service]
+  end
+  subgraph ops[Operations]
+    direction TB
+    MonitoringService[Monitoring Service]
+    LoggingService[(Logging Service)]
+  end
+
+  APIGateway --> AuthenticationService
+  APIGateway --> PlanningService
+  APIGateway --> RepositoryService
+  APIGateway --> RetrievalService
+  APIGateway --> InferenceService
+
+  RepositoryService --> GraphService
+  RepositoryService --> EmbeddingService
+  GraphService --> RetrievalService
+  EmbeddingService --> RetrievalService
+  RetrievalService --> PlanningService
+  PlanningService --> InferenceService
+  InferenceService --> NotificationService
+
+  APIGateway --> MonitoringService
+  RepositoryService --> MonitoringService
+  GraphService --> MonitoringService
+  EmbeddingService --> MonitoringService
+  RetrievalService --> MonitoringService
+  InferenceService --> MonitoringService
+  PlanningService --> MonitoringService
+  AuthenticationService --> MonitoringService
+  NotificationService --> MonitoringService
+  MonitoringService --> LoggingService

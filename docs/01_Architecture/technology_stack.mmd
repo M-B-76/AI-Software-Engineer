@@ -1,0 +1,49 @@
+---
+config:
+  layout: elk
+  flowchart:
+    curve: stepBefore
+---
+flowchart LR
+  subgraph frontend["Frontend Layer"]
+    direction TB
+    Frontend([Frontend])
+    Angular(Angular)
+  end
+  subgraph backend["Backend Layer"]
+    direction TB
+    Backend(Backend)
+    FastAPI(FastAPI)
+  end
+  subgraph ai["AI Layer"]
+    direction LR
+    AI(AI)
+    PyTorch(PyTorch)
+    LLM(LLM)
+    Models[Models]
+    Embeddings(Embeddings)
+    SentenceTransformers[Sentence Transformers]
+  end
+  subgraph data["Data Layer"]
+    direction TB
+    Graph[Graph]
+    Neo4j[(Neo4j)]
+    VectorDB[(Vector DB)]
+    Qdrant[(Qdrant)]
+    SQL[SQL]
+    PostgreSQL[(PostgreSQL)]
+  end
+  subgraph ops["Operations Layer"]
+    direction TB
+    Cache[(Cache)]
+    Redis[(Redis)]
+    Monitoring[Monitoring]
+    Prometheus[Prometheus]
+    Visualization[Visualization]
+    Grafana[Grafana]
+    Deployment(Deployment)
+    Docker(Docker)
+    Kubernetes([Kubernetes])
+  end
+
+  Frontend --> Angular --> Backend --> FastAPI --> AI --> PyTorch --> LLM --> Models --> Embeddings --> SentenceTransformers --> Graph --> Neo4j --> VectorDB --> Qdrant --> SQL --> PostgreSQL --> Cache --> Redis --> Monitoring --> Prometheus --> Visualization --> Grafana --> Deployment --> Docker --> Kubernetes

@@ -1,0 +1,111 @@
+---
+config:
+  layout: elk
+  flowchart:
+    curve: stepBefore
+---
+flowchart TD
+
+  subgraph core [Core Intelligence]
+    direction LR
+    AISoftwareEngineer([AI Software Engineer])
+  end
+
+  subgraph repository [Repository Intelligence]
+    direction LR
+    RepositoryIntelligence[(Repository Intelligence)]
+    Parsers[Parsers]
+    AST[AST Generation]
+    DependencyGraph[Dependency Graph]
+    SymbolIndex[Symbol Index]
+    Embeddings[Embeddings]
+    VectorStore[Vector Store]
+    KnowledgeGraphCore[Knowledge Graph Construction]
+  end
+
+  subgraph review [Review and Analysis]
+    direction TB
+    CodeReview[Code Review]
+    ArchitectureReview[Architecture Review]
+    SecurityAnalysis[Security Analysis]
+    PerformanceAnalysis[Performance Analysis]
+    Documentation[Documentation]
+    Testing[Testing]
+    DatabaseAnalysis[Database Analysis]
+    FrontendAnalysis[Frontend Analysis]
+    BackendAnalysis[Backend Analysis]
+    DevOpsAnalysis[DevOps Analysis]
+    LLMTraining[LLM Training]
+    KnowledgeGraph[Knowledge Graph]
+    Monitoring[Monitoring]
+  end
+
+  subgraph generation [Development Workflows]
+    direction TB
+    CodeGeneration[Code Generation]
+    Refactoring[Refactoring]
+    CICD[CI/CD]
+  end
+
+  subgraph findings [Review Outputs]
+    direction TB
+    Findings[Findings and Suggestions]
+    SystemUnderstanding[System Understanding]
+    Vulnerabilities[Vulnerabilities and Misconfigurations]
+    Bottlenecks[Bottlenecks and Hot Paths]
+    DocsQuality[Docs Generation and Gap Detection]
+    TestPlans[Test Generation and Coverage Analysis]
+    Implementation[Feature and Fix Generation]
+    StructuralChanges[Structural Improvements]
+    Pipelines[Build, Test, and Release Pipelines]
+    SchemaReview[Schema, Query, and Migration Review]
+    UIReview[Component, State, and UX Review]
+    ServiceReview[API, Service, and Reliability Review]
+    InfraReview[Infra, Deployment, and Operations Review]
+    TrainingData[Datasets, Fine-Tuning, and Evaluation]
+    Ontology[Ontology and Relationship Modeling]
+    Health[Tracing, Metrics, and Alerting]
+  end
+
+  AISoftwareEngineer ---> RepositoryIntelligence
+  AISoftwareEngineer ---> CodeReview
+  AISoftwareEngineer ---> ArchitectureReview
+  AISoftwareEngineer ---> SecurityAnalysis
+  AISoftwareEngineer ---> PerformanceAnalysis
+  AISoftwareEngineer ---> Documentation
+  AISoftwareEngineer ---> Testing
+  AISoftwareEngineer ---> CodeGeneration
+  AISoftwareEngineer ---> Refactoring
+  AISoftwareEngineer ---> CICD
+  AISoftwareEngineer ---> DatabaseAnalysis
+  AISoftwareEngineer ---> FrontendAnalysis
+  AISoftwareEngineer ---> BackendAnalysis
+  AISoftwareEngineer ---> DevOpsAnalysis
+  AISoftwareEngineer ---> LLMTraining
+  AISoftwareEngineer ---> KnowledgeGraph
+  AISoftwareEngineer ---> Monitoring
+
+  RepositoryIntelligence ---> Parsers
+  RepositoryIntelligence ---> AST
+  RepositoryIntelligence ---> DependencyGraph
+  RepositoryIntelligence ---> SymbolIndex
+  RepositoryIntelligence ---> Embeddings
+  RepositoryIntelligence ---> VectorStore
+  RepositoryIntelligence ---> KnowledgeGraphCore
+
+  CodeReview ---> Findings
+  ArchitectureReview ---> SystemUnderstanding
+  SecurityAnalysis ---> Vulnerabilities
+  PerformanceAnalysis ---> Bottlenecks
+  Documentation ---> DocsQuality
+  Testing ---> TestPlans
+  CodeGeneration ---> Implementation
+  Refactoring ---> StructuralChanges
+  CICD ---> Pipelines
+  DatabaseAnalysis ---> SchemaReview
+  FrontendAnalysis ---> UIReview
+  BackendAnalysis ---> ServiceReview
+  DevOpsAnalysis ---> InfraReview
+  LLMTraining ---> TrainingData
+  KnowledgeGraph ---> Ontology
+  Monitoring ---> Health

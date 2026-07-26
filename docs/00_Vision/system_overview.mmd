@@ -1,0 +1,49 @@
+---
+config:
+  layout: elk
+  flowchart:
+    curve: stepBefore
+---
+flowchart LR
+  subgraph userLayer[User Layer]
+    direction LR
+    User([User])
+    WebUI(Web UI)
+    APIGateway(API Gateway)
+  end
+
+  subgraph aiLayer[AI Workflow]
+    direction TB
+    AIOrchestrator(AI Orchestrator)
+    PlanningEngine(Planning Engine)
+    ReasoningEngine(Reasoning Engine)
+    VerificationEngine(Verification Engine)
+    ResponseGenerator(Response Generator)
+  end
+
+  subgraph knowledgeLayer[Knowledge and Analysis]
+    direction LR
+    RepositoryIntelligence(Repository Intelligence)
+    KnowledgeGraph[(Knowledge Graph)]
+    VectorDatabase[(Vector Database)]
+    StaticAnalysisEngine(Static Analysis Engine)
+    SpecializedLLM[/Specialized LLM/]
+  end
+
+  User --> WebUI --> APIGateway --> AIOrchestrator
+  AIOrchestrator --> PlanningEngine
+  AIOrchestrator --> RepositoryIntelligence
+  RepositoryIntelligence --> KnowledgeGraph
+  RepositoryIntelligence --> VectorDatabase
+  RepositoryIntelligence --> StaticAnalysisEngine
+  AIOrchestrator --> ReasoningEngine
+  ReasoningEngine --> SpecializedLLM
+  ReasoningEngine --> KnowledgeGraph
+  ReasoningEngine --> VectorDatabase
+  ReasoningEngine --> StaticAnalysisEngine
+  ReasoningEngine --> VerificationEngine
+  VerificationEngine --> ResponseGenerator
+  PlanningEngine --> ResponseGenerator
+  ResponseGenerator ----> APIGateway
+  APIGateway ---> WebUI
+  WebUI ----> User

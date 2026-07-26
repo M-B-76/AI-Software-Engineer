@@ -1,0 +1,41 @@
+flowchart LR
+  subgraph userFlow [User Flow]
+    direction TB
+    User([User])
+    Frontend[Frontend]
+    APIGateway[API Gateway]
+    Authentication[Authentication]
+  end
+
+  subgraph orchestration [AI Orchestration]
+    direction LR
+    AIOrchestrator([AI Orchestrator])
+    Planner[Planner]
+    Verification[Verification]
+    Response([Response])
+  end
+
+  subgraph intelligence [Repository Intelligence]
+    direction LR
+    RepositoryIntelligence[Repository Intelligence]
+    KnowledgeGraph[(Knowledge Graph)]
+    VectorDB[(Vector DB)]
+    StaticAnalysis[Static Analysis]
+    Memory[(Memory)]
+    LLM[LLM]
+  end
+
+  User --> Frontend
+  Frontend --> APIGateway
+  APIGateway --> Authentication
+  Authentication --> AIOrchestrator
+  AIOrchestrator --> Planner
+  Planner --> RepositoryIntelligence
+  RepositoryIntelligence --> KnowledgeGraph
+  KnowledgeGraph --> VectorDB
+  VectorDB --> StaticAnalysis
+  StaticAnalysis --> Memory
+  Memory --> LLM
+  LLM --> Verification
+  Verification --> Response
+  AIOrchestrator --> Response

@@ -1,0 +1,45 @@
+---
+config:
+  layout: elk
+  flowchart:
+    curve: stepBefore
+---
+flowchart LR
+subgraph client [Client Layer]
+  direction TB
+  Frontend([Frontend])
+  Gateway(Gateway)
+end
+
+subgraph orchestration [Orchestration Layer]
+  direction LR
+  Planner(Planner)
+end
+
+subgraph data [Data Layer]
+  direction TB
+  RepositoryService[(Repository Service)]
+  KnowledgeGraph[(Knowledge Graph)]
+end
+
+subgraph inference [Inference Layer]
+  direction LR
+  Inference(Inference)
+  LLM[(LLM)]
+end
+
+subgraph async [Async Messaging]
+  direction TB
+  MessageQueueFuture[(Message Queue Future)]
+end
+
+Frontend -- HTTPS --> Gateway
+Frontend -- WebSocket --> Gateway
+Gateway -- gRPC --> Planner
+Gateway -- REST --> RepositoryService
+Planner -- Internal API --> RepositoryService
+RepositoryService -- Internal API --> KnowledgeGraph
+Planner -- Internal API --> Inference
+Inference -- REST --> LLM
+RepositoryService -.-> MessageQueueFuture
+MessageQueueFuture -. Internal API .-> KnowledgeGraph

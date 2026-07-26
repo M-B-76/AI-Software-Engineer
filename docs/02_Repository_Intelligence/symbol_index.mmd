@@ -1,0 +1,12 @@
+flowchart TD
+	Method[Method]
+	UniqueSymbol[Unique Symbol]
+	ReferenceIndex[Reference Index]
+	ReverseReferences[Reverse References]
+	CrossFileNavigation[Cross-file Navigation]
+
+	Method --> UniqueSymbol --> ReferenceIndex --> ReverseReferences --> CrossFileNavigation
+
+	Capabilities[Enabled Capabilities\nGo to definition\nFind usages\nRename\nDependency tracing]
+
+	CrossFileNavigation --> Capabilities

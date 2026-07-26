@@ -1,0 +1,13 @@
+flowchart TD
+	Repository[Repository]
+	Chunking[Chunking]
+	Metadata[Metadata]
+	EmbeddingModel[Embedding Model]
+	Vector[Vector]
+	Qdrant[Qdrant]
+
+	Repository --> Chunking --> Metadata --> EmbeddingModel --> Vector --> Qdrant
+
+	MetadataFields[Metadata Fields: file, class, language, framework, tags, dependencies, repository, path]
+
+	Metadata --> MetadataFields

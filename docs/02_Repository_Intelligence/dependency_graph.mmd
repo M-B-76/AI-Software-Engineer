@@ -1,0 +1,15 @@
+flowchart TD
+	Repository[Repository]
+	Files[Files]
+	Imports[Imports]
+	Classes[Classes]
+	Interfaces[Interfaces]
+	Methods[Methods]
+	Calls[Calls]
+	DependencyGraph[Dependency Graph]
+
+	Repository --> Files --> Imports --> Classes --> Interfaces --> Methods --> Calls --> DependencyGraph
+
+	RelationshipTypes[Relationship Types\nimports\nextends\nimplements\ncalls\nreferences\nowns\ninherits\nuses\ndepends_on]
+
+	DependencyGraph --> RelationshipTypes

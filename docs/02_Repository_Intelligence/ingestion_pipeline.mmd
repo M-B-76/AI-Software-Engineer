@@ -1,0 +1,10 @@
+flowchart TD
+	GitHubRepository[GitHub Repository]
+	CloneRepository[Clone Repository]
+	LanguageDetection[Language Detection]
+	RepositoryScanner[Repository Scanner]
+	FileClassifier[File Classifier]
+	Queue[Queue]
+	ParserEngine[Parser Engine]
+
+	GitHubRepository --> CloneRepository --> LanguageDetection --> RepositoryScanner --> FileClassifier --> Queue --> ParserEngine

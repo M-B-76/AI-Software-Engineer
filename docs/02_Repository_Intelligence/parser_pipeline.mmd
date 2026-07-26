@@ -1,0 +1,14 @@
+flowchart TD
+	SourceFile[Source File]
+	LanguageDetector[Language Detector]
+	TreeSitterParser[Tree-sitter Parser]
+	AST[AST]
+	SemanticAnalyzer[Semantic Analyzer]
+	MetadataExtractor[Metadata Extractor]
+	KnowledgeGraph[Knowledge Graph]
+
+	SourceFile --> LanguageDetector --> TreeSitterParser --> AST --> SemanticAnalyzer --> MetadataExtractor --> KnowledgeGraph
+
+	SupportedLanguages[Supported Languages\nPython\nJava\nC#\nJavaScript\nTypeScript\nGo\nRust\nC++\nKotlin]
+
+	LanguageDetector -.-> SupportedLanguages

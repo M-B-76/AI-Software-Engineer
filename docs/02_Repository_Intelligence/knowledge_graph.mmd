@@ -1,0 +1,21 @@
+flowchart TD
+	Repository[Repository]
+	Project[Project]
+	Package[Package]
+	Folder[Folder]
+	File[File]
+	Class[Class]
+	Interface[Interface]
+	Method[Method]
+	Variable[Variable]
+	API[API]
+	Database[Database]
+	Docker[Docker]
+	CICD[CI Pipeline]
+	Library[Library]
+
+	Repository --> Project --> Package --> Folder --> File --> Class --> Interface --> Method --> Variable --> API --> Database --> Docker --> CICD --> Library
+
+	RelationshipTypes[Relationships\ncontains\ncalls\nimports\ninherits\nimplements\nowns\nuses\ndeploys\nqueries\nreturns]
+
+	File --> RelationshipTypes

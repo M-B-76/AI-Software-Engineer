@@ -1,0 +1,71 @@
+---
+config:
+  layout: elk
+  flowchart:
+    curve: stepBefore
+---
+flowchart LR
+
+  subgraph relational [Relational Data]
+    direction LR
+    PostgreSQL[(PostgreSQL)]
+    Users[Users]
+    Projects[Projects]
+    Sessions[Sessions]
+  end
+
+  subgraph knowledge [Knowledge Graph]
+    direction LR
+    Neo4j[(Neo4j)]
+    Symbols[Symbols]
+    Classes[Classes]
+    Methods[Methods]
+    Imports[Imports]
+  end
+
+  subgraph vectors [Vector & Documentation]
+    direction LR
+    Qdrant[(Qdrant)]
+    Embeddings[Embeddings]
+    Documentation[Documentation]
+    CodeChunks[Code Chunks]
+  end
+
+  subgraph cacheLayer [Cache Layer]
+    direction LR
+    Redis[(Redis)]
+    RedisSessions[Sessions]
+    Cache[Cache]
+    PromptCache[Prompt Cache]
+  end
+
+  subgraph storage [Object Storage]
+    direction LR
+    S3[(S3)]
+    Repositories[Repositories]
+    Models[Models]
+    Logs[Logs]
+    Reports[Reports]
+  end
+
+  PostgreSQL --> Users
+  PostgreSQL --> Projects
+  PostgreSQL --> Sessions
+
+  Neo4j --> Symbols
+  Neo4j --> Classes
+  Neo4j --> Methods
+  Neo4j --> Imports
+
+  Qdrant --> Embeddings
+  Qdrant --> Documentation
+  Qdrant --> CodeChunks
+
+  Redis --> RedisSessions
+  Redis --> Cache
+  Redis --> PromptCache
+
+  S3 --> Repositories
+  S3 --> Models
+  S3 --> Logs
+  S3 --> Reports

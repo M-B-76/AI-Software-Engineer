@@ -1,0 +1,21 @@
+flowchart TD
+	JavaFile[Java File]
+	Lexer[Lexer]
+	Parser[Parser]
+	AST[AST]
+	VisitorPattern[Visitor Pattern]
+	Extract[Extract]
+	Classes[Classes]
+	Methods[Methods]
+	Imports[Imports]
+	Interfaces[Interfaces]
+	Annotations[Annotations]
+	Comments[Comments]
+
+	JavaFile --> Lexer --> Parser --> AST --> VisitorPattern --> Extract
+	Extract --> Classes
+	Extract --> Methods
+	Extract --> Imports
+	Extract --> Interfaces
+	Extract --> Annotations
+	Extract --> Comments

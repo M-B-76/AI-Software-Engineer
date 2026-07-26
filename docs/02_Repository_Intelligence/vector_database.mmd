@@ -1,0 +1,9 @@
+flowchart TD
+	Question[Question]
+	Embedding[Embedding]
+	SimilaritySearch[Similarity Search]
+	TopKResults[Top K Results]
+	ReRanking[Re-ranking]
+	Planner[Planner]
+
+	Question --> Embedding --> SimilaritySearch --> TopKResults --> ReRanking --> Planner

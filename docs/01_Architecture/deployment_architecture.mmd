@@ -1,0 +1,20 @@
+flowchart LR
+  subgraph ingress["Ingress"]
+    direction TB
+    Internet([Internet])
+    LoadBalancer[Load Balancer]
+    APIGateway[API Gateway]
+  end
+  subgraph platform["Platform"]
+    direction TB
+    KubernetesCluster[(Kubernetes Cluster)]
+    Microservices[Microservices]
+  end
+  subgraph operations["Operations & Data"]
+    direction TB
+    Databases[(Databases)]
+    Monitoring[Monitoring]
+    Storage[(Storage)]
+  end
+
+  Internet --> LoadBalancer --> APIGateway --> KubernetesCluster --> Microservices --> Databases --> Monitoring --> Storage

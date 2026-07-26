@@ -1,0 +1,27 @@
+---
+config:
+  flowchart:
+    curve: stepBefore
+---
+flowchart LR
+  subgraph prep [Repository preparation]
+    direction TB
+    User([User])
+    Upload(Upload repository)
+    Indexing[(Repository indexing)]
+    GraphGeneration[(Graph generation)]
+    KnowledgeExtraction[(Knowledge extraction)]
+    Ready([Repository ready])
+  end
+
+  subgraph qa [Question answering]
+    direction TB
+    AskQuestion(User asks question)
+    Planning[[Planning]]
+    Retrieval[/Retrieval/]
+    Reasoning(Reasoning)
+    Verification{Verification}
+    FinalResponse([Final response])
+  end
+
+  User --> Upload --> Indexing --> GraphGeneration --> KnowledgeExtraction --> Ready --> AskQuestion --> Planning --> Retrieval --> Reasoning --> Verification --> FinalResponse
