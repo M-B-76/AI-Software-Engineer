@@ -1,0 +1,33 @@
+flowchart TD
+	CandidateFinding[Candidate Finding]
+	EvidenceCollection[Evidence Collection]
+	StaticAnalysis[Static Analysis]
+	TypeAnalysis[Type Analysis]
+	ControlFlow[Control-Flow Analysis]
+	DataFlow[Data-Flow Analysis]
+	DependencyAnalysis[Dependency Analysis]
+	TestResults[Test Results]
+	RuntimeEvidence[Runtime Evidence]
+	LLMAnalysis[LLM Analysis]
+	Validation[Validation]
+	ConfirmedFinding[Confirmed Finding]
+
+	CandidateFinding --> EvidenceCollection
+	EvidenceCollection --> StaticAnalysis
+	EvidenceCollection --> TypeAnalysis
+	EvidenceCollection --> ControlFlow
+	EvidenceCollection --> DataFlow
+	EvidenceCollection --> DependencyAnalysis
+	EvidenceCollection --> TestResults
+	EvidenceCollection --> RuntimeEvidence
+	EvidenceCollection --> LLMAnalysis
+	StaticAnalysis --> Validation
+	TypeAnalysis --> Validation
+	ControlFlow --> Validation
+	DataFlow --> Validation
+	DependencyAnalysis --> Validation
+	TestResults --> Validation
+	RuntimeEvidence --> Validation
+	LLMAnalysis --> Validation
+	Validation --> ConfirmedFinding
+

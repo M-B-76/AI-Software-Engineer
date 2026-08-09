@@ -1,0 +1,35 @@
+flowchart TD
+    Hypothesis[Hypothesis]
+    RetrievalStrategy[Retrieval Strategy]
+    ExactSearch[Exact Search]
+    SymbolRetrieval[Symbol Retrieval]
+    VectorRetrieval[Vector Retrieval]
+    KnowledgeGraphRetrieval[Knowledge Graph Retrieval]
+    HybridRetrieval[Hybrid Retrieval]
+    ReRankingStrategies[Re-ranking Strategies]
+    ExperimentalConfiguration[Experimental Configuration]
+    Evaluation[Evaluation]
+    Recall[Recall]
+    Precision[Precision]
+    ContextRelevance[Context Relevance]
+    AnswerAccuracy[Answer Accuracy]
+    Latency[Latency]
+    ContextEfficiency[Context / Token Efficiency]
+    ExperimentResults[Experiment Results]
+    ArchitecturalDecision[Architectural Decision]
+
+    Hypothesis --> RetrievalStrategy --> ExperimentalConfiguration --> Evaluation --> ExperimentResults --> ArchitecturalDecision
+
+    RetrievalStrategy --> ExactSearch
+    RetrievalStrategy --> SymbolRetrieval
+    RetrievalStrategy --> VectorRetrieval
+    RetrievalStrategy --> KnowledgeGraphRetrieval
+    RetrievalStrategy --> HybridRetrieval
+    RetrievalStrategy --> ReRankingStrategies
+
+    Evaluation --> Recall
+    Evaluation --> Precision
+    Evaluation --> ContextRelevance
+    Evaluation --> AnswerAccuracy
+    Evaluation --> Latency
+    Evaluation --> ContextEfficiency

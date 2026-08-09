@@ -1,0 +1,30 @@
+flowchart TD
+    subgraph CPUWorkloads[CPU Workloads]
+        APIServices[API Services]
+        RepositoryProcessing[Repository Processing]
+        Parsing[Parsing]
+        StaticAnalysis[Static Analysis]
+        KnowledgeGraphProcessing[Knowledge Graph Processing]
+        BackgroundJobs[Background Jobs]
+    end
+
+    subgraph GPUWorkloads[GPU Workloads]
+        LLMInference[LLM Inference]
+        ModelTraining[Model Training]
+        Evaluation[Evaluation]
+    end
+
+    subgraph DistributedWorkloads[Distributed Workloads]
+        LargeScaleTraining[Large-Scale Training]
+        DistributedInference[Distributed Inference]
+    end
+
+    ComputeScheduler[Compute Scheduler]
+    AvailableCompute[Available Compute Resources]
+
+    ComputeScheduler --> CPUWorkloads
+    ComputeScheduler --> GPUWorkloads
+    ComputeScheduler --> DistributedWorkloads
+    CPUWorkloads --> AvailableCompute
+    GPUWorkloads --> AvailableCompute
+    DistributedWorkloads --> AvailableCompute

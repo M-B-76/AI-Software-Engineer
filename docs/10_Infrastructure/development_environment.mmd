@@ -1,0 +1,20 @@
+flowchart TD
+    Developer[Developer]
+    SourceCode[Source Code]
+    LocalEnvironment[Local Development Environment]
+    ApplicationServices[Application Services]
+    Databases[Databases]
+    VectorStorage[Vector Storage]
+    GraphStorage[Graph Storage]
+    Containerization[Containerization]
+    IndependentComponents[Independent Component Development and Testing]
+
+    Developer --> SourceCode --> LocalEnvironment --> ApplicationServices --> Databases
+    ApplicationServices --> VectorStorage
+    ApplicationServices --> GraphStorage
+    LocalEnvironment --> Containerization
+    LocalEnvironment --> IndependentComponents
+    IndependentComponents --> ApplicationServices
+    IndependentComponents --> Databases
+    IndependentComponents --> VectorStorage
+    IndependentComponents --> GraphStorage

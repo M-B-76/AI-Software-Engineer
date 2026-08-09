@@ -1,0 +1,36 @@
+flowchart TD
+    Failure[Failure]
+    ServiceFailure[Service Failure]
+    DatabaseFailure[Database Failure]
+    StorageFailure[Storage Failure]
+    NodeFailure[Node Failure]
+    GPUFailure[GPU Failure]
+    TrainingInterruption[Training Interruption]
+    ModelCorruption[Model Corruption]
+    Detection[Detection]
+    Classification[Classification]
+    RecoveryStrategy[Recovery Strategy]
+    Recovery[Recovery]
+    Validation[Validation]
+    ServiceRestart[Service Restart]
+    Failover[Failover]
+    BackupRestoration[Backup Restoration]
+    CheckpointRecovery[Checkpoint Recovery]
+    Rollback[Rollback]
+    DataRecovery[Data Recovery]
+
+    Failure --> Detection --> Classification --> RecoveryStrategy --> Recovery --> Validation
+    Failure --> ServiceFailure
+    Failure --> DatabaseFailure
+    Failure --> StorageFailure
+    Failure --> NodeFailure
+    Failure --> GPUFailure
+    Failure --> TrainingInterruption
+    Failure --> ModelCorruption
+
+    RecoveryStrategy --> ServiceRestart
+    RecoveryStrategy --> Failover
+    RecoveryStrategy --> BackupRestoration
+    RecoveryStrategy --> CheckpointRecovery
+    RecoveryStrategy --> Rollback
+    RecoveryStrategy --> DataRecovery

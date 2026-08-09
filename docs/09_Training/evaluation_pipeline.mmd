@@ -1,0 +1,30 @@
+flowchart TD
+    Checkpoint[Checkpoint]
+    EvaluationSuite[Evaluation Suite]
+    BenchmarkExecution[Benchmark Execution]
+    Metrics[Metrics]
+    Analysis[Analysis]
+    EvaluationReport[Evaluation Report]
+    ModelVersions[Model Version Comparison]
+
+    GeneralLanguage[General Language Capability]
+    CodeGeneration[Code Generation]
+    CodeCompletion[Code Completion]
+    CodeExplanation[Code Explanation]
+    Debugging[Debugging]
+    CodeReview[Code Review]
+    Refactoring[Refactoring]
+    TestGeneration[Test Generation]
+    SoftwareEngineeringReasoning[Software-Engineering Reasoning]
+
+    Checkpoint --> EvaluationSuite --> BenchmarkExecution --> Metrics --> Analysis --> EvaluationReport
+    EvaluationSuite --> GeneralLanguage
+    EvaluationSuite --> CodeGeneration
+    EvaluationSuite --> CodeCompletion
+    EvaluationSuite --> CodeExplanation
+    EvaluationSuite --> Debugging
+    EvaluationSuite --> CodeReview
+    EvaluationSuite --> Refactoring
+    EvaluationSuite --> TestGeneration
+    EvaluationSuite --> SoftwareEngineeringReasoning
+    ModelVersions --> Analysis

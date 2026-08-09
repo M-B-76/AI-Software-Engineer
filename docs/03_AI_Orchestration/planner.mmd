@@ -1,0 +1,18 @@
+flowchart TD
+    HighLevelRequest[High-Level Software Engineering Request]
+    Planner[Planner]
+    ContextGathering[Information Gathering]
+    RepositoryExploration[Repository Exploration]
+    DependencyAnalysis[Dependency Analysis]
+    CodeAnalysis[Code Analysis]
+    ToolCalls[Tool Calls]
+    CodeChanges[Code Changes]
+    Testing[Testing]
+    Verification[Verification]
+    ExecutablePlan[Executable Multi-Step Plan]
+
+    HighLevelRequest --> Planner --> ContextGathering --> RepositoryExploration --> DependencyAnalysis --> CodeAnalysis --> ToolCalls --> CodeChanges --> Testing --> Verification --> ExecutablePlan
+
+    PlanContents[Plan Can Include\nInformation gathering\nRepository exploration\nDependency analysis\nCode analysis\nTool calls\nCode changes\nTesting\nVerification]
+
+    Planner --> PlanContents

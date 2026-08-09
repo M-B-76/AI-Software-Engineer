@@ -1,0 +1,29 @@
+flowchart TD
+    BenchmarkGoal[Benchmark Goal]
+    TaskCategories[Task Categories]
+    CodeGeneration[Code Generation]
+    CodeCompletion[Code Completion]
+    Debugging[Debugging]
+    CodeReview[Code Review]
+    Refactoring[Refactoring]
+    TestGeneration[Test Generation]
+    ArchitectureAnalysis[Architecture Analysis]
+    DependencyAnalysis[Dependency Analysis]
+    SecurityAnalysis[Security Analysis]
+    Documentation[Documentation]
+    RepositoryReasoning[Repository-Level Reasoning]
+    RepositoryLevelTasks[Repository-Level and Realistic Engineering Tasks]
+    Evaluation[Evaluation]
+
+    BenchmarkGoal --> TaskCategories --> RepositoryLevelTasks --> Evaluation
+    TaskCategories --> CodeGeneration
+    TaskCategories --> CodeCompletion
+    TaskCategories --> Debugging
+    TaskCategories --> CodeReview
+    TaskCategories --> Refactoring
+    TaskCategories --> TestGeneration
+    TaskCategories --> ArchitectureAnalysis
+    TaskCategories --> DependencyAnalysis
+    TaskCategories --> SecurityAnalysis
+    TaskCategories --> Documentation
+    TaskCategories --> RepositoryReasoning

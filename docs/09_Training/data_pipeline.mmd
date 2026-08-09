@@ -1,0 +1,34 @@
+flowchart TD
+    subgraph DataSources[Data Sources]
+        SourceCode[Source Code]
+        Documentation[Documentation]
+        TechnicalText[Technical Text]
+        PublicRepositories[Public Software Repositories]
+        Tests[Tests]
+        ConfigurationFiles[Configuration Files]
+        EducationalMaterial[Programming Educational Material]
+    end
+
+    DataCollection[Data Collection]
+    Ingestion[Ingestion]
+    Parsing[Parsing]
+    LanguageDetection[Language Detection]
+    Cleaning[Cleaning]
+    Filtering[Filtering]
+    QualityAssessment[Quality Assessment]
+    LicenseCompliance[License and Compliance Filtering]
+    Deduplication[Deduplication]
+    DataMixing[Data Mixing]
+    Tokenization[Tokenization]
+    DatasetGeneration[Dataset Generation]
+    TrainingReadyDataset[Training-Ready Dataset]
+
+    SourceCode --> DataCollection
+    Documentation --> DataCollection
+    TechnicalText --> DataCollection
+    PublicRepositories --> DataCollection
+    Tests --> DataCollection
+    ConfigurationFiles --> DataCollection
+    EducationalMaterial --> DataCollection
+
+    DataCollection --> Ingestion --> Parsing --> LanguageDetection --> Cleaning --> Filtering --> QualityAssessment --> LicenseCompliance --> Deduplication --> DataMixing --> Tokenization --> DatasetGeneration --> TrainingReadyDataset

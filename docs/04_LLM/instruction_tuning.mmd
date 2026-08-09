@@ -1,0 +1,29 @@
+flowchart TD
+	BaseModel[Base Model]
+	InstructionDataset[Instruction Dataset]
+	SFT[Supervised Fine-Tuning]
+	Evaluation[Evaluation]
+	InstructionTunedModel[Instruction-Tuned Model]
+
+	CodeGeneration[Code Generation]
+	CodeExplanation[Code Explanation]
+	Debugging[Debugging]
+	CodeReview[Code Review]
+	Refactoring[Refactoring]
+	ArchitectureAnalysis[Architecture Analysis]
+	TestGeneration[Test Generation]
+	Documentation[Documentation]
+	SecurityAnalysis[Security Analysis]
+
+	BaseModel --> InstructionDataset --> SFT --> Evaluation --> InstructionTunedModel
+
+	InstructionDataset --> CodeGeneration
+	InstructionDataset --> CodeExplanation
+	InstructionDataset --> Debugging
+	InstructionDataset --> CodeReview
+	InstructionDataset --> Refactoring
+	InstructionDataset --> ArchitectureAnalysis
+	InstructionDataset --> TestGeneration
+	InstructionDataset --> Documentation
+	InstructionDataset --> SecurityAnalysis
+

@@ -1,0 +1,16 @@
+flowchart TD
+    RawDatasets[Raw Datasets]
+    ProcessedDatasets[Processed Datasets]
+    DatasetVersion[Dataset Version]
+    Metadata[Metadata]
+    DataStatistics[Data Statistics]
+    QualityMetrics[Quality Metrics]
+    TokenCounts[Token Counts]
+    LanguageDistribution[Language Distribution]
+    LicenseMetadata[License Metadata]
+    Validation[Validation]
+    TrainingDatasetRelease[Training Dataset Release]
+    ImmutableReference[Immutable Dataset Reference]
+    ExperimentReproducibility[Experiment Reproducibility]
+
+    RawDatasets --> ProcessedDatasets --> DatasetVersion --> Metadata --> DataStatistics --> QualityMetrics --> TokenCounts --> LanguageDistribution --> LicenseMetadata --> Validation --> TrainingDatasetRelease --> ImmutableReference --> ExperimentReproducibility

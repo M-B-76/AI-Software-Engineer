@@ -1,0 +1,34 @@
+flowchart TD
+	User[User]
+	ChatInterface[Chat Interface]
+	API[API]
+	AIOrchestrator[AI Orchestrator]
+	Planning[Planning]
+	RetrievalTools[Retrieval and Tools]
+	LLM[LLM]
+	Verification[Verification]
+	StreamingResponse[Streaming Response]
+	NaturalLanguage[Natural-Language Responses]
+	CodeBlocks[Code Blocks]
+	FileReferences[File References]
+	CodeChanges[Code Changes]
+	Diffs[Diffs]
+	ToolActivity[Tool Activity]
+	TaskProgress[Task Progress]
+	VerificationResults[Verification Results]
+	Errors[Errors]
+	FollowUpActions[Suggested Follow-up Actions]
+
+	User --> ChatInterface --> API --> AIOrchestrator --> Planning --> RetrievalTools --> LLM --> Verification --> StreamingResponse --> ChatInterface
+
+	ChatInterface --> NaturalLanguage
+	ChatInterface --> CodeBlocks
+	ChatInterface --> FileReferences
+	ChatInterface --> CodeChanges
+	ChatInterface --> Diffs
+	ChatInterface --> ToolActivity
+	ChatInterface --> TaskProgress
+	ChatInterface --> VerificationResults
+	ChatInterface --> Errors
+	ChatInterface --> FollowUpActions
+

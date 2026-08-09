@@ -1,0 +1,24 @@
+flowchart TD
+	DataCollection[Data Collection]
+	DataIngestion[Data Ingestion]
+	Filtering[Filtering]
+	QualityScoring[Quality Scoring]
+	LicenseFiltering[License and Compliance Filtering]
+	Deduplication[Deduplication]
+	LanguageDetection[Language Detection]
+	CodeDetection[Code Detection]
+	DataMixing[Data Mixing]
+	Tokenization[Tokenization]
+	DatasetSharding[Dataset Sharding]
+	Training[Training]
+	DistributedTraining[Distributed Training]
+	Checkpointing[Checkpointing]
+	Validation[Validation]
+	Evaluation[Evaluation]
+	ModelRegistry[Model Registry]
+	FeedbackLoop{Quality Acceptable?}
+
+	DataCollection --> DataIngestion --> Filtering --> QualityScoring --> LicenseFiltering --> Deduplication --> LanguageDetection --> CodeDetection --> DataMixing --> Tokenization --> DatasetSharding --> Training --> DistributedTraining --> Checkpointing --> Validation --> Evaluation --> ModelRegistry --> FeedbackLoop
+	FeedbackLoop -- Yes --> ModelRegistry
+	FeedbackLoop -- No --> DataCollection
+

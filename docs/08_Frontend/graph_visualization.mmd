@@ -1,0 +1,22 @@
+flowchart TD
+	Repository[Repository]
+	GraphVisualization[Graph Visualization]
+	EntitySelection[Entity Selection]
+	RelationshipExploration[Relationship Exploration]
+	SubgraphExpansion[Subgraph Expansion]
+	EntityDetails[Entity Details]
+	AIAnalysis[AI Analysis]
+	FilterEntityTypes[Filter Entity Types]
+	TraverseDependencies[Traverse Dependencies]
+	SendContextToAI[Send Selected Context to AI]
+
+	Repository --> GraphVisualization --> EntitySelection --> RelationshipExploration --> SubgraphExpansion --> EntityDetails --> AIAnalysis
+
+	GraphVisualization --> FilterEntityTypes
+	GraphVisualization --> TraverseDependencies
+	GraphVisualization --> SendContextToAI
+	EntitySelection --> SendContextToAI
+	RelationshipExploration --> SendContextToAI
+	SubgraphExpansion --> SendContextToAI
+	EntityDetails --> SendContextToAI
+

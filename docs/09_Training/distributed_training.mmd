@@ -1,0 +1,22 @@
+flowchart TD
+    TrainingCoordinator[Training Coordinator]
+    SingleGPUTraining[Single-GPU Training]
+    DataParallelism[Data Parallelism]
+    TensorParallelism[Tensor Parallelism]
+    PipelineParallelism[Pipeline Parallelism]
+    Workers[Workers]
+    GPUs[GPUs]
+    GradientSynchronization[Distributed Gradient Synchronization]
+    ModelState[Model State]
+    DistributedCheckpointing[Distributed Checkpointing]
+
+    TrainingCoordinator --> SingleGPUTraining
+    TrainingCoordinator --> DataParallelism
+    TrainingCoordinator --> TensorParallelism
+    TrainingCoordinator --> PipelineParallelism
+    SingleGPUTraining --> Workers --> GPUs --> ModelState
+    DataParallelism --> Workers
+    TensorParallelism --> Workers
+    PipelineParallelism --> Workers
+    Workers --> GradientSynchronization --> ModelState
+    ModelState --> DistributedCheckpointing

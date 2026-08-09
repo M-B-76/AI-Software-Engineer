@@ -1,0 +1,31 @@
+flowchart TD
+    ExperimentHypothesis[Hypothesis]
+    Configuration[Experimental Configuration]
+    ParameterCount[Parameter Count]
+    LayerCount[Number of Layers]
+    HiddenDimensions[Hidden Dimensions]
+    AttentionConfiguration[Attention Configuration]
+    ContextLength[Context Length]
+    Vocabulary[Vocabulary]
+    TrainingTokens[Training Tokens]
+    LearningRate[Learning Rate]
+    BatchSize[Batch Size]
+    TrainingStrategy[Training Strategy]
+    Training[Training]
+    Evaluation[Evaluation]
+    Comparison[Comparison]
+    ExperimentRecord[Experiment Record]
+    NextExperiment[Next Experiment]
+
+    ExperimentHypothesis --> Configuration --> Training --> Evaluation --> Comparison --> ExperimentRecord --> NextExperiment
+
+    Configuration --> ParameterCount
+    Configuration --> LayerCount
+    Configuration --> HiddenDimensions
+    Configuration --> AttentionConfiguration
+    Configuration --> ContextLength
+    Configuration --> Vocabulary
+    Configuration --> TrainingTokens
+    Configuration --> LearningRate
+    Configuration --> BatchSize
+    Configuration --> TrainingStrategy

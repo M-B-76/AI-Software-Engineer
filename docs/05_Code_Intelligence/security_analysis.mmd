@@ -1,0 +1,31 @@
+flowchart TD
+	SourceCode[Source Code and Configuration]
+	SecretDetection[Secret Detection]
+	DependencyVulnerabilityAnalysis[Dependency Vulnerability Analysis]
+	AuthenticationAnalysis[Authentication Analysis]
+	AuthorizationAnalysis[Authorization Analysis]
+	InputValidation[Input Validation]
+	InjectionDetection[Injection Detection]
+	UnsafeAPIs[Unsafe API Detection]
+	ConfigurationAnalysis[Configuration Analysis]
+	SensitiveDataExposure[Sensitive-Data Exposure]
+	SecurityStaticAnalysis[Security-Specific Static Analysis]
+	LLMSecurityAnalysis[LLM Security Analysis]
+	FindingCorrelation[Finding Correlation]
+	SeverityAssessment[Severity Assessment]
+	SecurityReport[Security Report]
+	Evidence[Evidence]
+
+	SourceCode --> SecretDetection --> DependencyVulnerabilityAnalysis --> AuthenticationAnalysis --> AuthorizationAnalysis --> InputValidation --> InjectionDetection --> UnsafeAPIs --> ConfigurationAnalysis --> SensitiveDataExposure --> SecurityStaticAnalysis --> LLMSecurityAnalysis --> FindingCorrelation --> SeverityAssessment --> SecurityReport
+	Evidence --> SecretDetection
+	Evidence --> DependencyVulnerabilityAnalysis
+	Evidence --> AuthenticationAnalysis
+	Evidence --> AuthorizationAnalysis
+	Evidence --> InputValidation
+	Evidence --> InjectionDetection
+	Evidence --> UnsafeAPIs
+	Evidence --> ConfigurationAnalysis
+	Evidence --> SensitiveDataExposure
+	Evidence --> SecurityStaticAnalysis
+	Evidence --> LLMSecurityAnalysis
+

@@ -1,0 +1,15 @@
+flowchart TD
+	Codebase[Codebase]
+	TestDiscovery[Test Discovery]
+	TestCoverage[Test Coverage]
+	UntestedPaths[Untested Code Paths]
+	RiskAssessment[Risk Assessment]
+	TestGeneration[Test Generation]
+	TestExecution[Test Execution]
+	FailureAnalysis[Failure Analysis]
+	RegressionDetection[Regression Detection]
+	MutationAnalysis[Mutation Testing or Equivalent]
+	HighRiskAreas[High-Risk Untested Areas]
+
+	Codebase --> TestDiscovery --> TestCoverage --> UntestedPaths --> RiskAssessment --> TestGeneration --> TestExecution --> FailureAnalysis --> RegressionDetection --> MutationAnalysis --> HighRiskAreas
+

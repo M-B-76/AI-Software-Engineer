@@ -1,0 +1,29 @@
+flowchart TD
+    Model[Model]
+    BenchmarkSuite[Benchmark Suite]
+    AutomatedEvaluation[Automated Evaluation]
+    HumanEvaluation[Human Evaluation]
+    Metrics[Metrics]
+    Analysis[Analysis]
+    ModelComparison[Model Comparison]
+    RegressionDetection[Regression Detection]
+
+    GeneralLanguage[General Language Capability]
+    CodeCapability[Code Capability]
+    Reasoning[Reasoning]
+    RepositoryUnderstanding[Repository Understanding]
+    SoftwareEngineeringTasks[Software-Engineering Tasks]
+    ToolUsage[Tool Usage]
+    LongContextBehavior[Long-Context Behavior]
+    InstructionFollowing[Instruction Following]
+
+    Model --> BenchmarkSuite --> AutomatedEvaluation --> HumanEvaluation --> Metrics --> Analysis --> ModelComparison
+    BenchmarkSuite --> GeneralLanguage
+    BenchmarkSuite --> CodeCapability
+    BenchmarkSuite --> Reasoning
+    BenchmarkSuite --> RepositoryUnderstanding
+    BenchmarkSuite --> SoftwareEngineeringTasks
+    BenchmarkSuite --> ToolUsage
+    BenchmarkSuite --> LongContextBehavior
+    BenchmarkSuite --> InstructionFollowing
+    ModelComparison --> RegressionDetection

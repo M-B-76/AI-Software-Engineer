@@ -1,0 +1,17 @@
+flowchart TD
+    Evidence[Evidence]
+    ToolResults[Tool Results]
+    RepoContext[Repository Context]
+    UserRequirements[User Requirements]
+    Analysis[Analysis]
+    Hypothesis[Hypothesis]
+    Validation[Validation]
+    Decision[Decision]
+    Output[Answer or Action]
+
+    Evidence --> Analysis
+    ToolResults --> Analysis
+    RepoContext --> Analysis
+    UserRequirements --> Analysis
+
+    Analysis --> Hypothesis --> Validation --> Decision --> Output

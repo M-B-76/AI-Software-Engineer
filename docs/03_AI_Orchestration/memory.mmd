@@ -1,0 +1,51 @@
+---
+config:
+  layout: elk
+  flowchart:
+    curve: stepBefore
+---
+flowchart TD
+    subgraph memory ["Memory Stores"]
+        ConversationMemory[Conversation Memory]
+        ProjectMemory[Project Memory]
+        RepositoryState[Repository State]
+        ArchitecturalDecisions[Architectural Decisions]
+        TaskHistory[Task History]
+        LearnedKnowledge[Long-Term Learned Project-Specific Information]
+    end
+
+    subgraph processors ["Processing Components"]
+        Orchestrator[Orchestrator]
+        Planner[Planner]
+        Retrieval[Retrieval]
+        Reasoning[Reasoning]
+        Verification[Verification]
+        LLM[LLM]
+    end
+
+    Orchestrator --> ConversationMemory
+    Orchestrator --> ProjectMemory
+    Orchestrator --> RepositoryState
+    Orchestrator --> ArchitecturalDecisions
+    Orchestrator --> TaskHistory
+    Orchestrator --> LearnedKnowledge
+
+    Planner --> ProjectMemory
+    Planner --> TaskHistory
+    Planner --> RepositoryState
+
+    Retrieval --> RepositoryState
+    Retrieval --> ProjectMemory
+    Retrieval --> LearnedKnowledge
+
+    Reasoning --> ConversationMemory
+    Reasoning --> ProjectMemory
+    Reasoning --> RepositoryState
+    Reasoning --> ArchitecturalDecisions
+    Reasoning --> LearnedKnowledge
+
+    Verification --> TaskHistory
+    Verification --> RepositoryState
+
+    LLM --> ConversationMemory
+    LLM --> ProjectMemory

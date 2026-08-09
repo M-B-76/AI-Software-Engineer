@@ -1,0 +1,13 @@
+flowchart TD
+    UserRequest[User Request]
+    Orchestrator[Orchestrator]
+    Planning[Planning]
+    RetrievalTools[Retrieval and Tools]
+    LLM[LLM]
+    Verification[Verification]
+    Response[Response]
+    VerificationFail{Verification Passes?}
+
+    UserRequest --> Orchestrator --> Planning --> RetrievalTools --> LLM --> Verification --> VerificationFail
+    VerificationFail -- Yes --> Response
+    VerificationFail -- No --> Planning

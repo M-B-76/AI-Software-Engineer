@@ -1,0 +1,21 @@
+flowchart TD
+	RepositoryIntelligence[Repository Intelligence]
+	ComponentDiscovery[Component Discovery]
+	DependencyAnalysis[Dependency Analysis]
+	PatternDetection[Architectural Pattern Detection]
+	DependencyDirection[Dependency Direction]
+	Coupling[Coupling Analysis]
+	Cohesion[Cohesion Analysis]
+	LayerAnalysis[Layer Analysis]
+	BoundaryAnalysis[Boundary Analysis]
+	ViolationDetection[Architecture Violation Detection]
+	Recommendations[Architecture Recommendations]
+	EvidenceAggregation[Evidence Aggregation]
+
+	RepositoryIntelligence --> ComponentDiscovery --> DependencyAnalysis --> PatternDetection --> DependencyDirection --> Coupling --> Cohesion --> LayerAnalysis --> BoundaryAnalysis --> ViolationDetection --> Recommendations
+	RepositoryIntelligence --> EvidenceAggregation
+	EvidenceAggregation --> ComponentDiscovery
+	EvidenceAggregation --> DependencyAnalysis
+	EvidenceAggregation --> PatternDetection
+	EvidenceAggregation --> LayerAnalysis
+

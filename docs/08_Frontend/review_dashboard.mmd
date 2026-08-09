@@ -1,0 +1,40 @@
+flowchart TD
+	ReviewDashboard[AI Code Review Dashboard]
+	ReviewSummary[Review Summary]
+	CriticalFindings[Critical Findings]
+	BugFindings[Bug Findings]
+	SecurityFindings[Security Findings]
+	PerformanceFindings[Performance Findings]
+	CodeQualityFindings[Code-Quality Findings]
+	Suggestions[Suggestions]
+	DiffViewer[Diff Viewer]
+
+	Finding[Finding]
+	File[File]
+	CodeLocation[Code Location]
+	Evidence[Evidence]
+	Explanation[Explanation]
+	SuggestedFix[Suggested Fix]
+	VerificationStatus[Verification Status]
+
+	ConfirmedDeterministic[Confirmed / Deterministic Finding]
+	AIRecommendation[AI-Generated Recommendation]
+	UnverifiedSuggestion[Unverified Suggestion]
+
+	ReviewDashboard --> ReviewSummary
+	ReviewDashboard --> CriticalFindings
+	ReviewDashboard --> BugFindings
+	ReviewDashboard --> SecurityFindings
+	ReviewDashboard --> PerformanceFindings
+	ReviewDashboard --> CodeQualityFindings
+	ReviewDashboard --> Suggestions
+	ReviewDashboard --> DiffViewer
+
+	Finding --> File --> CodeLocation --> Evidence --> Explanation --> SuggestedFix --> VerificationStatus
+	CriticalFindings --> ConfirmedDeterministic
+	BugFindings --> ConfirmedDeterministic
+	SecurityFindings --> ConfirmedDeterministic
+	PerformanceFindings --> AIRecommendation
+	CodeQualityFindings --> AIRecommendation
+	Suggestions --> UnverifiedSuggestion
+

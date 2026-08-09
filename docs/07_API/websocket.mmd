@@ -1,0 +1,21 @@
+flowchart TD
+	Client[Client]
+	ConnectionEstablishment[Connection Establishment]
+	Authentication[Authentication]
+	SessionAssociation[Session Association]
+	UserMessages[User Messages]
+	AIResponseStreaming[AI Response Streaming]
+	ToolEvents[Tool Execution Events]
+	ProgressEvents[Progress Events]
+	Errors[Errors]
+	Reconnection[Reconnection]
+	SessionTermination[Session Termination]
+
+	Client --> ConnectionEstablishment --> Authentication --> SessionAssociation --> UserMessages --> AIResponseStreaming
+	AIResponseStreaming --> ToolEvents
+	AIResponseStreaming --> ProgressEvents
+	AIResponseStreaming --> Errors
+	Errors --> Reconnection --> SessionAssociation
+	UserMessages --> SessionTermination
+	AIResponseStreaming --> SessionTermination
+

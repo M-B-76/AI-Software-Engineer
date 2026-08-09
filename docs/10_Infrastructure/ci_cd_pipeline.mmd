@@ -1,0 +1,20 @@
+flowchart TD
+    Developer[Developer]
+    GitRepository[Git Repository]
+    CI[CI]
+    Build[Build]
+    UnitTests[Unit Tests]
+    IntegrationTests[Integration Tests]
+    SecurityChecks[Security Checks]
+    Artifact[Artifact]
+    Staging[Staging]
+    Verification[Verification]
+    Production[Production]
+    Rollback[Rollback]
+    ModelDeployment[Model / Inference Deployment]
+
+    Developer --> GitRepository --> CI --> Build --> UnitTests --> IntegrationTests --> SecurityChecks --> Artifact --> Staging --> Verification --> Production
+    Verification --> Rollback
+    Production --> Rollback
+    Artifact --> ModelDeployment
+    ModelDeployment --> Staging

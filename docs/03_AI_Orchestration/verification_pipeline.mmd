@@ -1,0 +1,17 @@
+flowchart TD
+    GeneratedArtifact[Generated Code or Conclusion]
+    SyntaxValidation[Syntax Validation]
+    StaticAnalysis[Static Analysis]
+    TypeChecking[Type Checking]
+    DependencyValidation[Dependency Validation]
+    UnitTests[Unit Tests]
+    IntegrationTests[Integration Tests]
+    SecurityChecks[Security Checks]
+    BuildValidation[Build Validation]
+    VerificationPasses{Verification Passes?}
+    ReturnToPlanning[Return to Planning / Reasoning]
+    FinalResponse[Final Answer]
+
+    GeneratedArtifact --> SyntaxValidation --> StaticAnalysis --> TypeChecking --> DependencyValidation --> UnitTests --> IntegrationTests --> SecurityChecks --> BuildValidation --> VerificationPasses
+    VerificationPasses -- Yes --> FinalResponse
+    VerificationPasses -- No --> ReturnToPlanning

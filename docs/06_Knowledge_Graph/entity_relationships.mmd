@@ -1,0 +1,38 @@
+flowchart TD
+	Repository[Repository]
+	Project[Project]
+	Package[Package]
+	Class[Class]
+	MethodA[Method]
+	MethodB[Method]
+
+	API[API]
+	Database[Database]
+	Test[Test]
+	Dependency[Dependency]
+	Deployment[Deployment]
+	Configuration[Configuration]
+
+	Repository -->|contains| Project
+	Project -->|contains| Package
+	Package -->|contains| Class
+	Class -->|contains| MethodA
+	MethodA -->|calls| MethodB
+
+	Class -->|imports| Dependency
+	Class -->|depends_on| Dependency
+	Class -->|extends| Class
+	Class -->|implements| Class
+	MethodA -->|references| MethodB
+	MethodA -->|uses| API
+	MethodA -->|instantiates| Class
+	MethodA -->|reads| Database
+	MethodA -->|writes| Database
+	MethodA -->|returns| MethodB
+	MethodA -->|throws| Class
+	Test -->|tests| MethodA
+	Class -->|documents| API
+	API -->|exposes| Class
+	Class -->|deploys| Deployment
+	Deployment -->|configures| Configuration
+

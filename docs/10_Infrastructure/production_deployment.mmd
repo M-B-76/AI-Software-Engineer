@@ -1,0 +1,26 @@
+flowchart TD
+    Internet[Internet]
+    EdgeLoadBalancer[Edge / Load Balancer]
+    APIGateway[API Gateway]
+    ApplicationServices[Application Services]
+    AIOrchestration[AI Orchestration]
+    Inference[Inference]
+    DataLayer[Data Layer]
+    RelationalDatabase[Relational Database]
+    KnowledgeGraph[Knowledge Graph]
+    VectorDatabase[Vector Database]
+    Cache[Cache]
+    ObjectStorage[Object Storage]
+    HorizontalScaling[Horizontal Scaling]
+
+    Internet --> EdgeLoadBalancer --> APIGateway --> ApplicationServices --> AIOrchestration --> Inference --> DataLayer
+    DataLayer --> RelationalDatabase
+    DataLayer --> KnowledgeGraph
+    DataLayer --> VectorDatabase
+    DataLayer --> Cache
+    DataLayer --> ObjectStorage
+
+    ApplicationServices --> HorizontalScaling
+    AIOrchestration --> HorizontalScaling
+    Inference --> HorizontalScaling
+    DataLayer --> HorizontalScaling

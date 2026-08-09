@@ -1,0 +1,23 @@
+flowchart TD
+	CodeChange[Code Change / Diff]
+	ChangedFileAnalysis[Changed-File Analysis]
+	ContextRetrieval[Context Retrieval]
+	DependencyImpact[Dependency Impact Analysis]
+	StaticAnalysis[Static Analysis]
+	SemanticAnalysis[Semantic Analysis]
+	DeterministicFindings[Deterministic Findings]
+	LLMReview[LLM Review]
+	AIRecommendations[AI Recommendations]
+	FindingAggregation[Finding Aggregation]
+	ConfidenceAssessment[Confidence Assessment]
+	SeverityClassification[Severity Classification]
+	ReviewReport[Review Report]
+
+	CodeChange --> ChangedFileAnalysis --> ContextRetrieval --> DependencyImpact --> StaticAnalysis --> SemanticAnalysis
+	StaticAnalysis --> DeterministicFindings
+	SemanticAnalysis --> DeterministicFindings
+	SemanticAnalysis --> LLMReview --> AIRecommendations
+	DeterministicFindings --> FindingAggregation
+	AIRecommendations --> FindingAggregation
+	FindingAggregation --> ConfidenceAssessment --> SeverityClassification --> ReviewReport
+

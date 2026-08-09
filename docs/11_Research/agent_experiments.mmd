@@ -1,0 +1,33 @@
+flowchart TD
+    Hypothesis[Hypothesis]
+    AgentArchitecture[Agent Architecture]
+    SingleShotLLM[Single-Shot LLM]
+    SingleAgentWorkflow[Single-Agent Workflow]
+    PlannerExecutor[Planner + Executor]
+    PlannerTools[Planner + Tools]
+    PlannerToolsVerification[Planner + Tools + Verification]
+    IterativeAgent[Iterative Agent]
+    AdaptiveAgent[Adaptive Agent]
+    ExperimentalConfiguration[Experimental Configuration]
+    Evaluation[Evaluation]
+    TaskCompletion[Task Completion]
+    Correctness[Correctness]
+    ToolEfficiency[Tool Efficiency]
+    Latency[Latency]
+    FailureRecovery[Failure Recovery]
+    ExperimentResults[Experiment Results]
+
+    Hypothesis --> AgentArchitecture --> ExperimentalConfiguration --> Evaluation --> ExperimentResults
+    AgentArchitecture --> SingleShotLLM
+    AgentArchitecture --> SingleAgentWorkflow
+    AgentArchitecture --> PlannerExecutor
+    AgentArchitecture --> PlannerTools
+    AgentArchitecture --> PlannerToolsVerification
+    AgentArchitecture --> IterativeAgent
+    AgentArchitecture --> AdaptiveAgent
+
+    Evaluation --> TaskCompletion
+    Evaluation --> Correctness
+    Evaluation --> ToolEfficiency
+    Evaluation --> Latency
+    Evaluation --> FailureRecovery

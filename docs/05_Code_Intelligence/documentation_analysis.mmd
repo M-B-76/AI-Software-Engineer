@@ -1,0 +1,15 @@
+flowchart TD
+	SourceCode[Source Code]
+	DocumentationDiscovery[Documentation Discovery]
+	APIDiscovery[API Discovery]
+	CodeDocumentationMapping[Code and Documentation Mapping]
+	ConsistencyAnalysis[Documentation Consistency Analysis]
+	StalenessDetection[Staleness Detection]
+	MissingDocumentation[Missing Documentation Detection]
+	DocumentationGeneration[Documentation Generation]
+	Verification[Verification]
+	CodeChangeTrigger[Code Change Trigger]
+
+	CodeChangeTrigger --> DocumentationDiscovery
+	SourceCode --> DocumentationDiscovery --> APIDiscovery --> CodeDocumentationMapping --> ConsistencyAnalysis --> StalenessDetection --> MissingDocumentation --> DocumentationGeneration --> Verification
+

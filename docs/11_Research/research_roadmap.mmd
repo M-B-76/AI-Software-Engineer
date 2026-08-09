@@ -1,0 +1,20 @@
+flowchart TD
+    BaselineLLM[Baseline LLM]
+    RepositoryUnderstanding[Repository Understanding]
+    Retrieval[Retrieval]
+    KnowledgeGraph[Knowledge Graph]
+    AgentOrchestration[Agent Orchestration]
+    CodeIntelligence[Code Intelligence]
+    Verification[Verification]
+    CustomModelExperimentation[Custom Model Experimentation]
+    FineTuning[Fine-Tuning]
+    IntegratedAISoftwareEngineer[Integrated AI Software Engineer]
+
+    BaselineLLM --> RepositoryUnderstanding --> Retrieval --> KnowledgeGraph --> AgentOrchestration --> CodeIntelligence --> Verification --> CustomModelExperimentation --> FineTuning --> IntegratedAISoftwareEngineer
+
+    RepositoryUnderstanding --> Retrieval
+    Retrieval --> KnowledgeGraph
+    KnowledgeGraph --> AgentOrchestration
+    CodeIntelligence --> Verification
+    CustomModelExperimentation --> FineTuning
+    FineTuning --> IntegratedAISoftwareEngineer

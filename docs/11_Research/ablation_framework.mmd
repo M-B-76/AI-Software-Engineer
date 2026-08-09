@@ -1,0 +1,28 @@
+flowchart TD
+    FullSystem[Full System]
+    RemoveComponent[Remove One Component]
+    VectorRetrieval[Vector Retrieval]
+    GraphRetrieval[Graph Retrieval]
+    SymbolRetrieval[Symbol Retrieval]
+    Planner[Planner]
+    ToolExecution[Tool Execution]
+    Verification[Verification]
+    Memory[Memory]
+    ReRanking[Re-ranking]
+    ContextOptimization[Context Optimization]
+    ControlledEvaluation[Controlled Evaluation]
+    BaselineComparison[Compare Against Baseline]
+    MeasureContribution[Measure Contribution]
+    Decision[Decision]
+
+    FullSystem --> RemoveComponent --> ControlledEvaluation --> BaselineComparison --> MeasureContribution --> Decision
+
+    RemoveComponent --> VectorRetrieval
+    RemoveComponent --> GraphRetrieval
+    RemoveComponent --> SymbolRetrieval
+    RemoveComponent --> Planner
+    RemoveComponent --> ToolExecution
+    RemoveComponent --> Verification
+    RemoveComponent --> Memory
+    RemoveComponent --> ReRanking
+    RemoveComponent --> ContextOptimization

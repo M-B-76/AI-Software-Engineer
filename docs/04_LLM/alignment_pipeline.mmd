@@ -1,0 +1,21 @@
+flowchart TD
+	InstructionTunedModel[Instruction-Tuned Model]
+	PreferenceData[Preference and Feedback Data]
+	PreferenceOptimization[Preference Optimization]
+	Evaluation[Evaluation]
+	ImprovedModel[Improved Model]
+
+	InstructionTunedModel --> PreferenceData --> PreferenceOptimization --> Evaluation --> ImprovedModel
+
+	FutureMethods[Future Alignment Methods]
+	DPO[DPO]
+	RLHF[RLHF]
+	RLAIF[RLAIF]
+	OtherMethods[Other Optimization Techniques]
+
+	PreferenceOptimization --> FutureMethods
+	FutureMethods --> DPO
+	FutureMethods --> RLHF
+	FutureMethods --> RLAIF
+	FutureMethods --> OtherMethods
+

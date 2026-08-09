@@ -1,0 +1,20 @@
+flowchart TD
+    TrainingCheckpoint[Training Checkpoint]
+    Validation[Validation]
+    Evaluation[Evaluation]
+    BestCheckpointSelection[Best-Checkpoint Selection]
+    ModelRegistry[Model Registry]
+    ModelVersioning[Model Versioning]
+    ResumeFromCheckpoint[Resume from Checkpoint]
+    FailedTrainingRecovery[Failed-Training Recovery]
+    PromotionToDeployment[Promotion to Deployment]
+    ValidatedCheckpoint[Validated Checkpoint]
+    CandidateModel[Candidate Model]
+    ProductionModel[Production Model]
+    PeriodicCheckpoint[Periodic Checkpoint]
+
+    TrainingCheckpoint --> PeriodicCheckpoint --> Validation --> Evaluation --> BestCheckpointSelection --> ModelRegistry --> ModelVersioning --> CandidateModel --> PromotionToDeployment --> ProductionModel
+    Validation --> ValidatedCheckpoint
+    ResumeFromCheckpoint --> TrainingCheckpoint
+    FailedTrainingRecovery --> ResumeFromCheckpoint
+    BestCheckpointSelection --> ProductionModel

@@ -1,0 +1,27 @@
+flowchart TD
+	Dashboard[Developer Dashboard]
+	Projects[Projects]
+	Repositories[Repositories]
+	RecentTasks[Recent AI Tasks]
+	ActiveTasks[Active Tasks]
+	CodeReviews[Code Reviews]
+	Issues[Issues]
+	AIActivity[AI Activity]
+	RepositoryHealth[Repository Health]
+	SystemStatus[System Status]
+
+	Dashboard --> Projects
+	Dashboard --> Repositories
+	Dashboard --> RecentTasks
+	Dashboard --> ActiveTasks
+	Dashboard --> CodeReviews
+	Dashboard --> Issues
+	Dashboard --> AIActivity
+	Dashboard --> RepositoryHealth
+	Dashboard --> SystemStatus
+
+	Projects --> Repositories
+	ActiveTasks --> AIActivity
+	CodeReviews --> Issues
+	RepositoryHealth --> SystemStatus
+

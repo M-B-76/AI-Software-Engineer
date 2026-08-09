@@ -1,0 +1,31 @@
+flowchart TD
+    Development[Development]
+    Training[Training]
+    Production[Production]
+    Compute[Compute]
+    Storage[Storage]
+    Networking[Networking]
+    Observability[Observability]
+    CICD[CI/CD]
+
+    SharedInfrastructure[Shared Infrastructure]
+    WorkloadSpecificInfrastructure[Workload-Specific Infrastructure]
+
+    Development --> SharedInfrastructure
+    Training --> SharedInfrastructure
+    Production --> SharedInfrastructure
+
+    SharedInfrastructure --> Compute
+    SharedInfrastructure --> Storage
+    SharedInfrastructure --> Networking
+    SharedInfrastructure --> Observability
+    SharedInfrastructure --> CICD
+
+    Development --> WorkloadSpecificInfrastructure
+    Training --> WorkloadSpecificInfrastructure
+    Production --> WorkloadSpecificInfrastructure
+
+    WorkloadSpecificInfrastructure --> Compute
+    WorkloadSpecificInfrastructure --> Storage
+    WorkloadSpecificInfrastructure --> Networking
+    WorkloadSpecificInfrastructure --> Observability

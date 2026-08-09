@@ -1,0 +1,71 @@
+flowchart TD
+	subgraph RepositoryEntities[Repository Entities]
+		Organization[Organization]
+		Repository[Repository]
+		Project[Project]
+		Directory[Directory]
+		File[File]
+		Module[Module]
+		Package[Package]
+	end
+
+	subgraph CodeEntities[Code Entities]
+		Class[Class]
+		Interface[Interface]
+		Function[Function]
+		Method[Method]
+		Constructor[Constructor]
+		Variable[Variable]
+		Constant[Constant]
+		Parameter[Parameter]
+		Type[Type]
+		Enum[Enum]
+	end
+
+	subgraph SoftwareSystemEntities[Software-System Entities]
+		Service[Service]
+		API[API]
+		Endpoint[Endpoint]
+		Database[Database]
+		Table[Table]
+		Column[Column]
+		Queue[Queue]
+		ExternalSystem[External System]
+		Configuration[Configuration]
+		Environment[Environment]
+		Deployment[Deployment]
+	end
+
+	subgraph EngineeringEntities[Engineering Entities]
+		Test[Test]
+		Requirement[Requirement]
+		Issue[Issue]
+		PullRequest[Pull Request]
+		Commit[Commit]
+		Bug[Bug]
+		CodeSmell[Code Smell]
+		Vulnerability[Vulnerability]
+		ArchitecturePattern[Architecture Pattern]
+		Dependency[Dependency]
+		Library[Library]
+		Framework[Framework]
+	end
+
+	Repository --> Project --> Package
+	Package --> Module --> File --> Class --> Method
+	File --> Function
+	Class --> Interface
+	Method --> Constructor
+	Class --> Enum
+	Method --> Parameter --> Type
+	Variable --> Constant
+
+	Service --> API --> Endpoint
+	Database --> Table --> Column
+	Queue --> ExternalSystem
+	Configuration --> Environment --> Deployment
+
+	Test --> Requirement --> Issue --> PullRequest --> Commit
+	Bug --> CodeSmell --> Vulnerability
+	ArchitecturePattern --> Dependency --> Library --> Framework
+

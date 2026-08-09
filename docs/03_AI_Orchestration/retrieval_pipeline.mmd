@@ -1,0 +1,30 @@
+flowchart TD
+    Query[User Query]
+    RetrievalRouter[Retrieval Router]
+    SemanticRetrieval[Semantic / Vector Retrieval]
+    SymbolRetrieval[Symbol Retrieval]
+    ExactSearch[Exact Code Search]
+    KnowledgeGraphRetrieval[Knowledge Graph Retrieval]
+    DependencyTraversal[Dependency Traversal]
+    MetadataFiltering[Metadata Filtering]
+    CandidateCollection[Candidate Collection]
+    Ranking[Ranking]
+    ContextSelection[Context Selection]
+    ContextConstruction[Context Construction]
+
+    Query --> RetrievalRouter
+    RetrievalRouter --> SemanticRetrieval
+    RetrievalRouter --> SymbolRetrieval
+    RetrievalRouter --> ExactSearch
+    RetrievalRouter --> KnowledgeGraphRetrieval
+    RetrievalRouter --> DependencyTraversal
+    RetrievalRouter --> MetadataFiltering
+
+    SemanticRetrieval --> CandidateCollection
+    SymbolRetrieval --> CandidateCollection
+    ExactSearch --> CandidateCollection
+    KnowledgeGraphRetrieval --> CandidateCollection
+    DependencyTraversal --> CandidateCollection
+    MetadataFiltering --> CandidateCollection
+
+    CandidateCollection --> Ranking --> ContextSelection --> ContextConstruction

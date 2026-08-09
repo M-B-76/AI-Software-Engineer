@@ -1,0 +1,28 @@
+flowchart TD
+	GitCommit[Git Commit / Repository Change]
+	ChangedFileDetection[Changed File Detection]
+	ImpactAnalysis[Impact Analysis]
+	SelectiveReParsing[Selective Re-parsing]
+	EntityChanges[Entity Changes]
+	RelationshipChanges[Relationship Changes]
+	GraphUpdate[Graph Update]
+	ConsistencyValidation[Consistency Validation]
+
+	EntityCreation[Entity Creation]
+	EntityModification[Entity Modification]
+	EntityDeletion[Entity Deletion]
+	RelationshipCreation[Relationship Creation]
+	RelationshipModification[Relationship Modification]
+	RelationshipDeletion[Relationship Deletion]
+
+	GitCommit --> ChangedFileDetection --> ImpactAnalysis --> SelectiveReParsing --> EntityChanges --> RelationshipChanges --> GraphUpdate --> ConsistencyValidation
+
+	EntityChanges --> EntityCreation
+	EntityChanges --> EntityModification
+	EntityChanges --> EntityDeletion
+	RelationshipChanges --> RelationshipCreation
+	RelationshipChanges --> RelationshipModification
+	RelationshipChanges --> RelationshipDeletion
+
+	ConsistencyValidation --> SelectiveReParsing
+

@@ -1,0 +1,19 @@
+flowchart TD
+	SourceCode[Source Code]
+	StaticEvidence[Static Evidence]
+	RuntimeEvidence[Runtime Evidence]
+	AlgorithmicComplexity[Algorithmic Complexity]
+	DatabaseAccess[Database Access Patterns]
+	MemoryBehavior[Memory Behavior]
+	Concurrency[Concurrency]
+	IO[I/O]
+	NetworkOperations[Network Operations]
+	RuntimeProfiling[Runtime Profiling]
+	BenchmarkResults[Benchmark Results]
+	BottleneckDetection[Bottleneck Detection]
+	LLMAnalysis[LLM-Assisted Analysis]
+	OptimizationRecommendations[Optimization Recommendations]
+
+	SourceCode --> StaticEvidence --> AlgorithmicComplexity --> DatabaseAccess --> MemoryBehavior --> Concurrency --> IO --> NetworkOperations --> BottleneckDetection --> LLMAnalysis --> OptimizationRecommendations
+	RuntimeEvidence --> RuntimeProfiling --> BenchmarkResults --> BottleneckDetection
+

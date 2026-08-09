@@ -1,0 +1,23 @@
+flowchart TD
+	FullPrecisionModel[Full Precision Model]
+	CalibrationOptimization[Calibration and Optimization]
+	Quantization[Quantization]
+	Validation[Validation]
+	QuantizedModel[Quantized Model]
+	InferenceRuntime[Inference Runtime]
+	Hardware[Hardware]
+
+	FullPrecisionModel --> CalibrationOptimization --> Quantization --> Validation --> QuantizedModel --> InferenceRuntime --> Hardware
+
+	PrecisionLevels[Conceptual Precision Levels]
+	FP32[FP32]
+	BF16FP16[BF16 / FP16]
+	INT8[INT8]
+	INT4[INT4]
+
+	CalibrationOptimization --> PrecisionLevels
+	PrecisionLevels --> FP32
+	PrecisionLevels --> BF16FP16
+	PrecisionLevels --> INT8
+	PrecisionLevels --> INT4
+

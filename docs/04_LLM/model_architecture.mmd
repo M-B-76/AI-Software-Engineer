@@ -1,0 +1,33 @@
+flowchart TD
+	InputTokens[Input Tokens]
+	TokenEmbeddings[Token Embeddings]
+	PositionalInfo[Positional Information]
+	EmbeddingSum[Embedding Sum]
+	FinalNormalization[Final Normalization]
+	LMHead[Language Model Head]
+	Logits[Logits]
+	NextTokenProbabilities[Next-Token Probabilities]
+
+	InputTokens --> TokenEmbeddings
+	InputTokens --> PositionalInfo
+	TokenEmbeddings --> EmbeddingSum
+	PositionalInfo --> EmbeddingSum
+	EmbeddingSum --> TransformerBlock
+	TransformerBlock --> FinalNormalization --> LMHead --> Logits --> NextTokenProbabilities
+
+	subgraph TransformerBlock[Transformer Block x N]
+		direction TD
+		BlockInput[Block Input]
+		PreNorm1[Layer Normalization]
+		CausalAttention[Causal Self-Attention]
+		Residual1[Residual Connection]
+		PreNorm2[Layer Normalization]
+		FeedForward[Feed-Forward Network]
+		Residual2[Residual Connection]
+		BlockOutput[Block Output]
+
+		BlockInput --> PreNorm1 --> CausalAttention --> Residual1 --> PreNorm2 --> FeedForward --> Residual2 --> BlockOutput
+		BlockInput --> Residual1
+		Residual1 --> Residual2
+	end
+

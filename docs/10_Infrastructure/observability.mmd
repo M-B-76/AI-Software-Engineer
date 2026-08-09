@@ -1,0 +1,33 @@
+flowchart TD
+    Services[Services]
+    Logs[Logs]
+    Metrics[Metrics]
+    DistributedTraces[Distributed Traces]
+    ApplicationMetrics[Application Metrics]
+    InfrastructureMetrics[Infrastructure Metrics]
+    DatabaseMetrics[Database Metrics]
+    GPUMetrics[GPU Metrics]
+    LLMInferenceMetrics[LLM Inference Metrics]
+    RetrievalMetrics[Retrieval Metrics]
+    ToolExecutionMetrics[Tool Execution Metrics]
+    VerificationMetrics[Verification Metrics]
+    Telemetry[Telemetry]
+    ObservabilityPlatform[Observability Platform]
+    DashboardsAlerts[Dashboards and Alerts]
+    Alerting[Alerting]
+    IncidentDetection[Incident Detection]
+
+    Services --> Logs --> Telemetry --> ObservabilityPlatform --> DashboardsAlerts
+    Services --> Metrics --> Telemetry
+    Services --> DistributedTraces --> Telemetry
+    Services --> ApplicationMetrics --> Telemetry
+    Services --> InfrastructureMetrics --> Telemetry
+    Services --> DatabaseMetrics --> Telemetry
+    Services --> GPUMetrics --> Telemetry
+    Services --> LLMInferenceMetrics --> Telemetry
+    Services --> RetrievalMetrics --> Telemetry
+    Services --> ToolExecutionMetrics --> Telemetry
+    Services --> VerificationMetrics --> Telemetry
+
+    ObservabilityPlatform --> Alerting
+    ObservabilityPlatform --> IncidentDetection

@@ -1,0 +1,29 @@
+flowchart TD
+	User[User]
+	Authentication[Authentication]
+	IdentityVerification[Identity Verification]
+	AccessToken[Access Token]
+	APIRequest[API Request]
+	TokenValidation[Token Validation]
+	Authorization[Authorization]
+	RequestedResource[Requested Resource]
+	TokenExpired{Token Expired?}
+	Authenticated{Authentication Succeeds?}
+	Authorized{Authorization Succeeds?}
+	FailedAuthentication[Failed Authentication]
+	FailedAuthorization[Failed Authorization]
+	IdentityProvider[Identity Provider]
+
+	User --> Authentication --> IdentityVerification --> AccessToken --> APIRequest --> TokenValidation --> Authorization --> RequestedResource
+	IdentityVerification --> IdentityProvider
+	AccessToken --> TokenExpired
+	TokenValidation --> Authenticated
+	Authorization --> Authorized
+
+	TokenExpired -- Yes --> Authentication
+	TokenExpired -- No --> APIRequest
+	Authenticated -- No --> FailedAuthentication
+	Authenticated -- Yes --> TokenValidation
+	Authorized -- No --> FailedAuthorization
+	Authorized -- Yes --> RequestedResource
+

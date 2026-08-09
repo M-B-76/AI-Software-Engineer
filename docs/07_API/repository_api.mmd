@@ -1,0 +1,33 @@
+flowchart TD
+	Client[Client]
+	APIGateway[API Gateway]
+	RepositoryAPI[Repository API]
+	RepositoryService[Repository Service]
+	RepositoryIntelligence[Repository Intelligence]
+
+	CreateRepository[Create Repository]
+	ConnectGitProvider[Connect Git Provider]
+	ImportRepository[Import Repository]
+	IndexRepository[Index Repository]
+	IndexStatus[Check Indexing Status]
+	Metadata[Retrieve Repository Metadata]
+	SearchContents[Search Repository Contents]
+	RetrieveFiles[Retrieve Files]
+	RetrieveSymbols[Retrieve Symbols]
+	RetrieveDependencies[Retrieve Dependencies]
+	DeleteRepository[Delete Repository]
+
+	Client --> APIGateway --> RepositoryAPI --> RepositoryService --> RepositoryIntelligence
+
+	RepositoryAPI --> CreateRepository
+	RepositoryAPI --> ConnectGitProvider
+	RepositoryAPI --> ImportRepository
+	RepositoryAPI --> IndexRepository
+	RepositoryAPI --> IndexStatus
+	RepositoryAPI --> Metadata
+	RepositoryAPI --> SearchContents
+	RepositoryAPI --> RetrieveFiles
+	RepositoryAPI --> RetrieveSymbols
+	RepositoryAPI --> RetrieveDependencies
+	RepositoryAPI --> DeleteRepository
+

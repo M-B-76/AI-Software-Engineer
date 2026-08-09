@@ -1,0 +1,36 @@
+flowchart TD
+	Client[Client]
+	APIGateway[API Gateway]
+	RequestValidation[Request Validation]
+	Authentication[Authentication]
+	Authorization[Authorization]
+	RateLimiting[Rate Limiting]
+	Routing[Routing]
+	Observability[Observability]
+	InternalServices[Internal Services]
+	ErrorHandling[Error Handling]
+
+	Client --> APIGateway --> RequestValidation --> Authentication --> Authorization --> RateLimiting --> Routing --> Observability --> InternalServices
+	RequestValidation --> ErrorHandling
+	Authentication --> ErrorHandling
+	Authorization --> ErrorHandling
+	RateLimiting --> ErrorHandling
+	Routing --> ErrorHandling
+	Observability --> ErrorHandling
+
+	subgraph PublicBoundary[Public-Facing Boundary]
+		Client
+		APIGateway
+		RequestValidation
+		Authentication
+		Authorization
+		RateLimiting
+		Routing
+		Observability
+		ErrorHandling
+	end
+
+	subgraph PrivateBoundary[Internal Platform Services]
+		InternalServices
+	end
+

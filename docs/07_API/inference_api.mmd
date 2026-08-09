@@ -1,0 +1,37 @@
+flowchart TD
+	ClientRequest[Client Request]
+	APIGateway[API Gateway]
+	InferenceAPI[Inference API]
+	RequestValidation[Request Validation]
+	SessionContext[Session and Context]
+	AIOrchestrator[AI Orchestrator]
+	Planner[Planner]
+	RetrievalTools[Retrieval and Tools]
+	LLM[LLM]
+	Verification[Verification]
+	Response[Response]
+	StreamingProtocol[Streaming Protocol]
+	TokenEventStream[Token and Event Stream]
+	InferenceService[Inference Service]
+	Client[Client]
+	Cancellation[Cancellation]
+	Errors[Errors]
+	ProgressEvents[Progress Events]
+	ToolEvents[Tool Execution Events]
+
+	ClientRequest --> APIGateway --> InferenceAPI --> RequestValidation --> SessionContext --> AIOrchestrator --> Planner --> RetrievalTools --> LLM --> Verification --> Response
+
+	LLM --> TokenEventStream --> InferenceService --> StreamingProtocol --> Client
+	TokenEventStream --> ProgressEvents
+	TokenEventStream --> ToolEvents
+	TokenEventStream --> Errors
+	Client --> Cancellation --> InferenceAPI
+
+	ConversationID[Conversation / Session ID]
+	RepositoryContext[Repository / Project Context]
+	TaskID[Task ID]
+
+	SessionContext --> ConversationID
+	SessionContext --> RepositoryContext
+	SessionContext --> TaskID
+

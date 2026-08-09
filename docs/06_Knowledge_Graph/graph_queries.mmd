@@ -1,0 +1,30 @@
+flowchart TD
+	UserRequest[User Request]
+	IntentUnderstanding[Intent / Query Understanding]
+	GraphQueryConstruction[Graph Query Construction]
+	KnowledgeGraph[Knowledge Graph]
+	SubgraphRetrieval[Subgraph Retrieval]
+	ContextTransformation[Context Transformation]
+	AIOrchestrator[AI Orchestrator]
+
+	DependencyTraversal[Dependency Traversal]
+	ImpactAnalysis[Impact Analysis]
+	CallChainDiscovery[Call-Chain Discovery]
+	ReverseDependencyLookup[Reverse Dependency Lookup]
+	ArchitectureExploration[Architecture Exploration]
+	SecurityRelationshipAnalysis[Security Relationship Analysis]
+	ChangeImpactAnalysis[Change Impact Analysis]
+	StructuredEvidence[Structured Evidence]
+
+	UserRequest --> IntentUnderstanding --> GraphQueryConstruction --> KnowledgeGraph --> SubgraphRetrieval --> ContextTransformation --> AIOrchestrator
+
+	GraphQueryConstruction --> DependencyTraversal
+	GraphQueryConstruction --> ImpactAnalysis
+	GraphQueryConstruction --> CallChainDiscovery
+	GraphQueryConstruction --> ReverseDependencyLookup
+	GraphQueryConstruction --> ArchitectureExploration
+	GraphQueryConstruction --> SecurityRelationshipAnalysis
+	GraphQueryConstruction --> ChangeImpactAnalysis
+
+	SubgraphRetrieval --> StructuredEvidence
+

@@ -1,0 +1,32 @@
+flowchart TD
+	Repository[Repository Workspace]
+	RepositoryExplorer[Repository Explorer]
+	FileTree[File Tree]
+	CodeViewer[Code Viewer]
+	SymbolNavigation[Symbol Navigation]
+	Search[Search]
+	DependencyInfo[Dependency Information]
+	GitHistory[Git History]
+	ArchitectureInfo[Architecture Information]
+	AIInsights[AI Insights]
+	RepositoryAPI[Repository APIs]
+	RepositoryIntelligence[Repository Intelligence]
+
+	Repository --> RepositoryExplorer --> FileTree --> CodeViewer
+	Repository --> SymbolNavigation
+	Repository --> Search
+	Repository --> DependencyInfo
+	Repository --> GitHistory
+	Repository --> ArchitectureInfo
+	Repository --> AIInsights
+
+	RepositoryExplorer --> RepositoryAPI
+	FileTree --> RepositoryAPI
+	CodeViewer --> RepositoryAPI
+	SymbolNavigation --> RepositoryIntelligence
+	Search --> RepositoryIntelligence
+	DependencyInfo --> RepositoryIntelligence
+	GitHistory --> RepositoryIntelligence
+	ArchitectureInfo --> RepositoryIntelligence
+	AIInsights --> RepositoryIntelligence
+

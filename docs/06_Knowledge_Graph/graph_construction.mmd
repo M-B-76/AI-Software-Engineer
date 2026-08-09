@@ -1,0 +1,38 @@
+flowchart TD
+	Repository[Repository]
+	FileDiscovery[File Discovery]
+	LanguageDetection[Language Detection]
+	Parsing[Parsing]
+	AST[AST]
+	EntityExtraction[Entity Extraction]
+	RelationshipExtraction[Relationship Extraction]
+	SemanticEnrichment[Semantic Enrichment]
+	Validation[Validation]
+	KnowledgeGraph[Knowledge Graph]
+	IncrementalUpdate[Incremental Update]
+
+	SourceCode[Source Code]
+	ASTSource[AST]
+	SymbolIndex[Symbol Index]
+	DependencyInfo[Dependency Information]
+	Configuration[Configuration]
+	Documentation[Documentation]
+	GitHistory[Git History]
+	BuildMetadata[Build Metadata]
+	TestInformation[Test Information]
+
+	Repository --> FileDiscovery --> LanguageDetection --> Parsing --> AST --> EntityExtraction --> RelationshipExtraction --> SemanticEnrichment --> Validation --> KnowledgeGraph
+	IncrementalUpdate --> Validation
+
+	SourceCode --> EntityExtraction
+	ASTSource --> EntityExtraction
+	SymbolIndex --> EntityExtraction
+	DependencyInfo --> RelationshipExtraction
+	Configuration --> SemanticEnrichment
+	Documentation --> SemanticEnrichment
+	GitHistory --> SemanticEnrichment
+	BuildMetadata --> SemanticEnrichment
+	TestInformation --> SemanticEnrichment
+
+	Repository --> IncrementalUpdate
+

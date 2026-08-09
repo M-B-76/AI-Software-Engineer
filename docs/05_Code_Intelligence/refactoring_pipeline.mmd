@@ -1,0 +1,18 @@
+flowchart TD
+	RefactoringRequest[Refactoring Request]
+	RepositoryContext[Repository and Context Analysis]
+	DependencyImpact[Dependency Impact Analysis]
+	RefactoringPlanning[Refactoring Planning]
+	CodeModification[Code Modification]
+	Formatting[Formatting]
+	Compilation[Compilation and Type Checking]
+	StaticAnalysis[Static Analysis]
+	TestExecution[Test Execution]
+	RegressionAnalysis[Regression Analysis]
+	Verification[Verification]
+	VerificationPasses{Verification Passes?}
+
+	RefactoringRequest --> RepositoryContext --> DependencyImpact --> RefactoringPlanning --> CodeModification --> Formatting --> Compilation --> StaticAnalysis --> TestExecution --> RegressionAnalysis --> Verification --> VerificationPasses
+	VerificationPasses -- Yes --> Verification
+	VerificationPasses -- No --> RefactoringPlanning
+

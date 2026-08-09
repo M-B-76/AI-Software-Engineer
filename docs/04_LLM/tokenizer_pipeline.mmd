@@ -1,0 +1,42 @@
+flowchart TD
+	RawTextCode[Raw Text and Code]
+	Normalization[Normalization]
+	CorpusPreparation[Corpus Preparation]
+	TokenizerTraining[Tokenizer Training]
+	Vocabulary[Vocabulary]
+	Tokenization[Tokenization]
+	TokenIDs[Token IDs]
+	ModelInput[Model Input]
+
+	RawTextCode --> Normalization --> CorpusPreparation --> TokenizerTraining --> Vocabulary --> Tokenization --> TokenIDs --> ModelInput
+
+	LanguageCoverage[Supported Languages and Formats]
+	Python[Python]
+	Java[Java]
+	JavaScript[JavaScript]
+	TypeScript[TypeScript]
+	CPP[C/C++]
+	CSharp[C#]
+	Go[Go]
+	Rust[Rust]
+	SQL[SQL]
+	YAML[YAML]
+	JSON[JSON]
+	Markdown[Markdown]
+	Shell[Shell Scripts]
+
+	CorpusPreparation --> LanguageCoverage
+	LanguageCoverage --> Python
+	LanguageCoverage --> Java
+	LanguageCoverage --> JavaScript
+	LanguageCoverage --> TypeScript
+	LanguageCoverage --> CPP
+	LanguageCoverage --> CSharp
+	LanguageCoverage --> Go
+	LanguageCoverage --> Rust
+	LanguageCoverage --> SQL
+	LanguageCoverage --> YAML
+	LanguageCoverage --> JSON
+	LanguageCoverage --> Markdown
+	LanguageCoverage --> Shell
+

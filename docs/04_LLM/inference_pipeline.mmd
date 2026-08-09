@@ -1,0 +1,18 @@
+flowchart TD
+	UserPrompt[User Prompt]
+	OrchestrationContext[Context from AI Orchestration]
+	Tokenization[Tokenization]
+	ModelInference[Model Inference]
+	KVCache[KV Cache]
+	Logits[Logits]
+	SamplingDecoding[Sampling and Decoding]
+	Streaming[Streaming]
+	Detokenization[Detokenization]
+	Response[Response]
+	Batching[Batching]
+	Caching[Caching]
+
+	UserPrompt --> OrchestrationContext --> Tokenization --> ModelInference --> KVCache --> Logits --> SamplingDecoding --> Streaming --> Detokenization --> Response
+	Batching --> ModelInference
+	Caching --> KVCache
+

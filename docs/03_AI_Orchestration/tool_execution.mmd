@@ -1,0 +1,48 @@
+flowchart TD
+    Planner[Planner]
+    ToolSelection[Tool Selection]
+    ToolExecution[Tool Execution]
+    Result[Result]
+    Orchestrator[Orchestrator]
+    Failure{Tool Succeeded?}
+
+    RepositorySearch[Repository Search]
+    FileReading[File Reading]
+    SymbolLookup[Symbol Lookup]
+    KnowledgeGraphQuery[Knowledge Graph Query]
+    StaticAnalysis[Static Analysis]
+    SecurityScanner[Security Scanner]
+    CodeFormatter[Code Formatter]
+    CodeModification[Code Modification]
+    TestRunner[Test Runner]
+    BuildSystem[Build System]
+    GitOperations[Git Operations]
+
+    Planner --> ToolSelection
+    ToolSelection --> RepositorySearch
+    ToolSelection --> FileReading
+    ToolSelection --> SymbolLookup
+    ToolSelection --> KnowledgeGraphQuery
+    ToolSelection --> StaticAnalysis
+    ToolSelection --> SecurityScanner
+    ToolSelection --> CodeFormatter
+    ToolSelection --> CodeModification
+    ToolSelection --> TestRunner
+    ToolSelection --> BuildSystem
+    ToolSelection --> GitOperations
+
+    RepositorySearch --> ToolExecution
+    FileReading --> ToolExecution
+    SymbolLookup --> ToolExecution
+    KnowledgeGraphQuery --> ToolExecution
+    StaticAnalysis --> ToolExecution
+    SecurityScanner --> ToolExecution
+    CodeFormatter --> ToolExecution
+    CodeModification --> ToolExecution
+    TestRunner --> ToolExecution
+    BuildSystem --> ToolExecution
+    GitOperations --> ToolExecution
+
+    ToolExecution --> Result --> Failure
+    Failure -- Yes --> Orchestrator
+    Failure -- No --> Orchestrator

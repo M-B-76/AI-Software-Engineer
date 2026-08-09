@@ -1,0 +1,17 @@
+flowchart TD
+    ExperimentConfiguration[Experiment Configuration]
+    ModelConfiguration[Model Configuration]
+    DatasetVersion[Dataset Version]
+    Hyperparameters[Hyperparameters]
+    TrainingStrategy[Training Strategy]
+    HardwareConfiguration[Hardware Configuration]
+    SoftwareEnvironment[Software Environment]
+    RandomSeeds[Random Seeds]
+    TrainingRun[Training Run]
+    Metrics[Metrics]
+    ValidationMetrics[Validation Metrics]
+    Checkpoints[Checkpoints]
+    EvaluationResults[Evaluation Results]
+    ExperimentRegistry[Experiment Registry]
+
+    ExperimentConfiguration --> ModelConfiguration --> DatasetVersion --> Hyperparameters --> TrainingStrategy --> HardwareConfiguration --> SoftwareEnvironment --> RandomSeeds --> TrainingRun --> Metrics --> ValidationMetrics --> Checkpoints --> EvaluationResults --> ExperimentRegistry

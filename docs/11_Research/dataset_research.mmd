@@ -1,0 +1,28 @@
+flowchart TD
+    Hypothesis[Hypothesis]
+    DatasetMixture[Dataset Mixture]
+    SourceCode[Source Code]
+    Documentation[Documentation]
+    TechnicalText[Technical Text]
+    GeneralLanguage[General Language]
+    ProgrammingDistributions[Programming-Language Distributions]
+    SyntheticData[Synthetic Data]
+    InstructionData[Instruction Data]
+    Training[Training]
+    Evaluation[Evaluation]
+    Comparison[Comparison]
+    DataQuality[Data Quality]
+    Contamination[Contamination Checks]
+    Decision[Decision]
+
+    Hypothesis --> DatasetMixture --> Training --> Evaluation --> Comparison --> Decision
+
+    DatasetMixture --> SourceCode
+    DatasetMixture --> Documentation
+    DatasetMixture --> TechnicalText
+    DatasetMixture --> GeneralLanguage
+    DatasetMixture --> ProgrammingDistributions
+    DatasetMixture --> SyntheticData
+    DatasetMixture --> InstructionData
+    DatasetMixture --> DataQuality
+    DatasetMixture --> Contamination

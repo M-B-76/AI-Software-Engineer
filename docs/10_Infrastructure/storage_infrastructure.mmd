@@ -1,0 +1,31 @@
+flowchart TD
+    RelationalStorage[Relational Storage]
+    GraphStorage[Graph Storage]
+    VectorStorage[Vector Storage]
+    Cache[Cache]
+    ObjectStorage[Object Storage]
+    PersistentVolumes[Persistent Volumes]
+    ModelArtifacts[Model Artifacts]
+    RepositoryData[Repository Data]
+    TrainingDatasets[Training Datasets]
+    Checkpoints[Checkpoints]
+    Backups[Backups]
+    Replication[Replication]
+
+    RelationalStorage --> PersistentVolumes
+    GraphStorage --> PersistentVolumes
+    VectorStorage --> PersistentVolumes
+    Cache --> PersistentVolumes
+    ObjectStorage --> PersistentVolumes
+
+    PersistentVolumes --> ModelArtifacts
+    PersistentVolumes --> RepositoryData
+    PersistentVolumes --> TrainingDatasets
+    PersistentVolumes --> Checkpoints
+    PersistentVolumes --> Backups
+
+    RelationalStorage --> Replication
+    GraphStorage --> Replication
+    VectorStorage --> Replication
+    ObjectStorage --> Replication
+    Backups --> Replication

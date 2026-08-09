@@ -1,0 +1,28 @@
+flowchart TD
+    Dataset[Dataset]
+    DataLoader[Data Loader]
+    Batching[Batching]
+    Model[Model]
+    ForwardPass[Forward Pass]
+    Loss[Loss]
+    Backpropagation[Backpropagation]
+    GradientProcessing[Gradient Processing]
+    Optimizer[Optimizer]
+    ParameterUpdate[Parameter Update]
+    Checkpointing[Checkpointing]
+    Validation[Validation]
+    LearningRateScheduling[Learning-Rate Scheduling]
+    GradientAccumulation[Gradient Accumulation]
+    MixedPrecision[Mixed Precision]
+    GradientClipping[Gradient Clipping]
+    TrainingFailure{Training Failure?}
+    Recovery[Recovery and Resume]
+
+    Dataset --> DataLoader --> Batching --> Model --> ForwardPass --> Loss --> Backpropagation --> GradientProcessing --> Optimizer --> ParameterUpdate --> Checkpointing --> Validation
+    LearningRateScheduling --> Optimizer
+    GradientAccumulation --> Backpropagation
+    MixedPrecision --> ForwardPass
+    GradientClipping --> GradientProcessing
+    Validation --> TrainingFailure
+    TrainingFailure -- Yes --> Recovery --> Checkpointing
+    TrainingFailure -- No --> Checkpointing

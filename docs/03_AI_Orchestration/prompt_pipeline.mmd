@@ -1,0 +1,26 @@
+flowchart TD
+    SystemInstructions[System Instructions]
+    UserRequest[User Request]
+    ConversationContext[Conversation Context]
+    ProjectContext[Project Context]
+    RetrievedCode[Retrieved Code]
+    KnowledgeGraphResults[Knowledge Graph Results]
+    ToolResults[Tool Results]
+    PreviousVerification[Previous Verification Results]
+    CurrentTaskPlan[Current Task Plan]
+    ContextSelection[Context Selection]
+    ContextPrioritization[Context Prioritization]
+    PromptConstruction[Prompt Construction]
+    LLM[LLM]
+
+    SystemInstructions --> ContextSelection
+    UserRequest --> ContextSelection
+    ConversationContext --> ContextSelection
+    ProjectContext --> ContextSelection
+    RetrievedCode --> ContextSelection
+    KnowledgeGraphResults --> ContextSelection
+    ToolResults --> ContextSelection
+    PreviousVerification --> ContextSelection
+    CurrentTaskPlan --> ContextSelection
+
+    ContextSelection --> ContextPrioritization --> PromptConstruction --> LLM

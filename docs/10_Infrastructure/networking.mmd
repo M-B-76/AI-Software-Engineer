@@ -1,0 +1,22 @@
+flowchart TD
+    Internet[Internet]
+    Edge[Edge]
+    PublicNetwork[Public-Facing Network]
+    ApplicationNetwork[Application Network]
+    InternalServices[Internal Services]
+    PrivateDataNetwork[Private Data Network]
+    ServiceToService[Service-to-Service Communication]
+    DatabaseAccess[Database Access]
+    ExternalAPIAccess[External API Access]
+    TrainingInferenceNetwork[Training / Inference Network]
+    AdministrativeAccess[Administrative Access]
+    NotPubliclyAccessible[Not Publicly Accessible]
+
+    Internet --> Edge --> PublicNetwork --> ApplicationNetwork --> InternalServices --> PrivateDataNetwork
+    ApplicationNetwork --> ServiceToService
+    InternalServices --> DatabaseAccess
+    PublicNetwork --> ExternalAPIAccess
+    TrainingInferenceNetwork --> InternalServices
+    AdministrativeAccess --> InternalServices
+
+    PrivateDataNetwork --> NotPubliclyAccessible
