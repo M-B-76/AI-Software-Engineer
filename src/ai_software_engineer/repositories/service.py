@@ -1,5 +1,7 @@
 from uuid import UUID
 
+from ai_software_engineer.repositories.snapshot import RepositorySnapshot
+
 from .models import IndexStatus, Repository, RepositoryCreate, RepositoryStatus
 
 
@@ -11,6 +13,7 @@ class RepositoryService:
     def __init__(self) -> None:
         self._repositories: dict[UUID, Repository] = {}
         self._index_refs: dict[UUID, str] = {}
+        self._snapshots: dict[UUID, RepositorySnapshot] = {}
 
     def create(self, request: RepositoryCreate) -> Repository:
         repository = Repository(
@@ -46,3 +49,16 @@ class RepositoryService:
             status=repository.status,
             ref=self._index_refs.get(repository_id),
         )
+
+    def attach_snapshot(
+        self, repository_id: UUID, snapshot: RepositorySnapshot
+    ) -> None:
+        self.get(repository_id)
+        self._snapshots[repository_id] = snapshot
+
+    def snapshot(self, repository_id: UUID) -> RepositorySnapshot:
+        self.get(repository_id)
+        try:
+            return self._snapshots[repository_id]
+        except KeyError as error:
+            raise RepositoryNotFoundError(repository_id) from error

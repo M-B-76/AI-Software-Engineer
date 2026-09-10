@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from ai_software_engineer.api.repositories import router as repositories_router
+from ai_software_engineer.api.repositories import repository_service
+from ai_software_engineer.api.retrieval import create_retrieval_router
 
 
 class HealthResponse(BaseModel):
@@ -15,6 +17,7 @@ app = FastAPI(
     description="Public API boundary for repository intelligence and AI workflows.",
 )
 app.include_router(repositories_router)
+app.include_router(create_retrieval_router(repository_service))
 
 
 @app.get("/health", response_model=HealthResponse, tags=["operations"])
