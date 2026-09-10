@@ -1,0 +1,1 @@
+"""Typed repository knowledge graph."""
