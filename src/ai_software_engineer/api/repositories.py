@@ -1,0 +1,46 @@
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, status
+
+from ai_software_engineer.repositories.models import (
+    IndexRequest,
+    IndexStatus,
+    Repository,
+    RepositoryCreate,
+)
+from ai_software_engineer.repositories.service import (
+    RepositoryNotFoundError,
+    RepositoryService,
+)
+
+router = APIRouter(prefix="/repositories", tags=["repositories"])
+repository_service = RepositoryService()
+
+
+@router.post("", response_model=Repository, status_code=status.HTTP_201_CREATED)
+def create_repository(request: RepositoryCreate) -> Repository:
+    return repository_service.create(request)
+
+
+@router.get("/{repository_id}", response_model=Repository)
+def get_repository(repository_id: UUID) -> Repository:
+    try:
+        return repository_service.get(repository_id)
+    except RepositoryNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Repository not found") from error
+
+
+@router.post("/{repository_id}/index", response_model=IndexStatus)
+def index_repository(repository_id: UUID, request: IndexRequest) -> IndexStatus:
+    try:
+        return repository_service.start_indexing(repository_id, request.ref)
+    except RepositoryNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Repository not found") from error
+
+
+@router.get("/{repository_id}/index", response_model=IndexStatus)
+def get_index_status(repository_id: UUID) -> IndexStatus:
+    try:
+        return repository_service.index_status(repository_id)
+    except RepositoryNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Repository not found") from error
