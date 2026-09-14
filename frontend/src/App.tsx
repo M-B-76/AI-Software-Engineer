@@ -17,7 +17,7 @@ export function App() {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [repositoryName, setRepositoryName] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
-  const [ref, setRef] = useState("main");
+  const [ref, setRef] = useState("default");
   const [indexStatus, setIndexStatus] = useState<Repository["status"]>("registered");
   const [query, setQuery] = useState("");
   const [evidence, setEvidence] = useState<Evidence[]>([]);
@@ -161,7 +161,7 @@ export function App() {
               <input
                 value={ref}
                 onChange={(event) => setRef(event.target.value)}
-                placeholder="Branch or ref"
+                placeholder="Branch, tag, or default"
                 required
               />
             </label>

@@ -29,6 +29,7 @@ class RepositoryIndexer:
         self._storage_root.mkdir(parents=True, exist_ok=True)
         if destination.exists():
             shutil.rmtree(destination)
+        branch = self._resolve_ref(source_url, ref)
         try:
             subprocess.run(
                 [
@@ -37,7 +38,7 @@ class RepositoryIndexer:
                     "--depth",
                     "1",
                     "--branch",
-                    ref,
+                    branch,
                     source_url,
                     str(destination),
                 ],
@@ -47,5 +48,27 @@ class RepositoryIndexer:
                 timeout=300,
             )
         except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
-            raise IndexingError(f"Could not clone repository: {error}") from error
+            if isinstance(error, subprocess.CalledProcessError):
+                detail = error.stderr.strip() or error.stdout.strip()
+            else:
+                detail = str(error)
+            raise IndexingError(f"Could not clone repository: {detail}") from error
         return self._ingestion.ingest(str(repository_id), destination)
+
+    def _resolve_ref(self, source_url: str, ref: str) -> str:
+        if ref != "default":
+            return ref
+        try:
+            result = subprocess.run(
+                ["git", "ls-remote", "--symref", source_url, "HEAD"],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+        except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            raise IndexingError(f"Could not determine default branch: {error}") from error
+        for line in result.stdout.splitlines():
+            if line.startswith("ref: refs/heads/") and line.endswith("\tHEAD"):
+                return line.removeprefix("ref: refs/heads/").split("\t", 1)[0]
+        raise IndexingError("Could not determine default branch from remote HEAD")

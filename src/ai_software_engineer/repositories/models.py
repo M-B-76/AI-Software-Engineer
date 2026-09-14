@@ -28,7 +28,7 @@ class Repository(BaseModel):
 
 
 class IndexRequest(BaseModel):
-    ref: str = Field(default="main", min_length=1, max_length=255)
+    ref: str = Field(default="default", min_length=1, max_length=255)
 
 
 class IndexStatus(BaseModel):
