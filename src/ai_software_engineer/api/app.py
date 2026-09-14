@@ -4,6 +4,7 @@ from pydantic import BaseModel
 
 from ai_software_engineer.api.repositories import router as repositories_router
 from ai_software_engineer.api.repositories import repository_service
+from ai_software_engineer.api.explorer import create_explorer_router
 from ai_software_engineer.api.retrieval import create_retrieval_router
 
 
@@ -25,6 +26,7 @@ app.add_middleware(
 )
 app.include_router(repositories_router)
 app.include_router(create_retrieval_router(repository_service))
+app.include_router(create_explorer_router(repository_service))
 
 
 @app.get("/health", response_model=HealthResponse, tags=["operations"])

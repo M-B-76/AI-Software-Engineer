@@ -46,6 +46,14 @@ input:focus { border-color: #6d83a6; box-shadow: 0 0 0 3px #6d83a622; }
 .query-form button { border: 0; border-radius: 7px; padding: 0 24px; color: #081018; background: #8ed6bd; cursor: pointer; font-weight: 700; }
 .query-form button:disabled { cursor: not-allowed; opacity: .55; }
 .query-input { font-size: 15px; }
+.explorer { margin-bottom: 28px; border: 1px solid #263244; border-radius: 9px; background: #101722; }
+.explorer-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; border-bottom: 1px solid #202938; }
+.explorer-header h3 { margin: 0; color: #dce5f2; font-size: 14px; }
+.explorer-grid { display: grid; grid-template-columns: minmax(180px, 0.35fr) minmax(0, 1fr); min-height: 280px; }
+.file-list { overflow-y: auto; max-height: 400px; padding: 8px; border-right: 1px solid #202938; }
+.file { display: block; width: 100%; overflow: hidden; border: 0; border-radius: 5px; padding: 8px 10px; color: #9eacc0; background: transparent; cursor: pointer; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.file:hover, .file.selected { color: #dce5f2; background: #1a293b; }
+.source-viewer { min-height: 280px; border-top: 0; }
 .message, .empty-state { border: 1px solid #202938; border-radius: 9px; padding: 28px; color: #aab7ca; }
 .error { color: #ffaaa5; border-color: #703b42; background: #30171d; }
 .empty-state { padding: 72px 28px; text-align: center; }

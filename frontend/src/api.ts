@@ -30,6 +30,19 @@ export type IndexStatus = {
   error: string | null;
 };
 
+export type FileEntry = {
+  path: string;
+  kind: string;
+  language: string | null;
+  size: number;
+};
+
+export type FileContent = {
+  path: string;
+  content: string;
+  language: string | null;
+};
+
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, options);
   if (!response.ok) {
@@ -87,6 +100,23 @@ export function getIndexStatus(
 ): Promise<IndexStatus> {
   return requestJson<IndexStatus>(
     `${apiBaseUrl}/repositories/${repositoryId}/index`,
+  );
+}
+
+export function listFiles(apiBaseUrl: string, repositoryId: string): Promise<FileEntry[]> {
+  return requestJson<FileEntry[]>(`${apiBaseUrl}/repositories/${repositoryId}/files`);
+}
+
+export function readFile(
+  apiBaseUrl: string,
+  repositoryId: string,
+  path: string,
+): Promise<FileContent> {
+  return requestJson<FileContent>(
+    `${apiBaseUrl}/repositories/${repositoryId}/files/${path
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/")}`,
   );
 }
 

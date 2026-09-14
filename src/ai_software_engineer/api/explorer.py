@@ -1,0 +1,128 @@
+from pathlib import Path, PurePosixPath
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
+from ai_software_engineer.repositories.service import (
+    RepositoryNotFoundError,
+    RepositoryService,
+)
+
+
+class FileEntry(BaseModel):
+    path: str
+    kind: str
+    language: str | None
+    size: int
+
+
+class FileContent(BaseModel):
+    path: str
+    content: str
+    language: str | None
+
+
+class SymbolResponse(BaseModel):
+    path: str
+    name: str
+    qualified_name: str
+    kind: str
+    line: int
+    end_line: int
+
+
+class DependencyResponse(BaseModel):
+    source: str
+    target: str
+    kind: str
+    line: int | None
+
+
+def create_explorer_router(repository_service: RepositoryService) -> APIRouter:
+    router = APIRouter(prefix="/repositories", tags=["explorer"])
+
+    def snapshot_for(repository_id: UUID):
+        try:
+            return repository_service.snapshot(repository_id)
+        except RepositoryNotFoundError as error:
+            raise HTTPException(
+                status_code=404, detail="Repository snapshot not found"
+            ) from error
+
+    def safe_path(snapshot_root: Path, requested_path: str) -> Path:
+        relative = PurePosixPath(requested_path)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise HTTPException(status_code=400, detail="Invalid file path")
+        candidate = (snapshot_root / Path(*relative.parts)).resolve()
+        try:
+            candidate.relative_to(snapshot_root.resolve())
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail="Invalid file path") from error
+        return candidate
+
+    @router.get("/{repository_id}/files", response_model=tuple[FileEntry, ...])
+    def list_files(repository_id: UUID) -> tuple[FileEntry, ...]:
+        snapshot = snapshot_for(repository_id)
+        return tuple(
+            FileEntry(
+                path=file.path.as_posix(),
+                kind=file.kind.value,
+                language=file.language,
+                size=(snapshot.root / file.path).stat().st_size,
+            )
+            for file in snapshot.scan.files
+        )
+
+    @router.get("/{repository_id}/files/{file_path:path}", response_model=FileContent)
+    def read_file(repository_id: UUID, file_path: str) -> FileContent:
+        snapshot = snapshot_for(repository_id)
+        path = safe_path(snapshot.root, file_path)
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="File not found")
+        try:
+            content = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as error:
+            raise HTTPException(status_code=415, detail="File is not UTF-8 text") from error
+        relative = path.relative_to(snapshot.root).as_posix()
+        scanned = next((file for file in snapshot.scan.files if file.path.as_posix() == relative), None)
+        return FileContent(
+            path=relative,
+            content=content,
+            language=scanned.language if scanned else None,
+        )
+
+    @router.get("/{repository_id}/symbols", response_model=tuple[SymbolResponse, ...])
+    def list_symbols(repository_id: UUID) -> tuple[SymbolResponse, ...]:
+        snapshot = snapshot_for(repository_id)
+        return tuple(
+            SymbolResponse(
+                path=parsed.path.as_posix(),
+                name=symbol.name,
+                qualified_name=symbol.qualified_name,
+                kind=symbol.kind.value,
+                line=symbol.line,
+                end_line=symbol.end_line,
+            )
+            for parsed in snapshot.parsed_files
+            for symbol in parsed.symbols
+        )
+
+    @router.get("/{repository_id}/dependencies", response_model=tuple[DependencyResponse, ...])
+    def list_dependencies(repository_id: UUID) -> tuple[DependencyResponse, ...]:
+        snapshot = snapshot_for(repository_id)
+        imports_by_path = {
+            parsed.path: {item.name: item.line for item in parsed.imports}
+            for parsed in snapshot.parsed_files
+        }
+        return tuple(
+            DependencyResponse(
+                source=item.source.as_posix(),
+                target=item.target,
+                kind=item.kind,
+                line=imports_by_path.get(item.source, {}).get(item.target),
+            )
+            for item in snapshot.index.dependencies.all()
+        )
+
+    return router

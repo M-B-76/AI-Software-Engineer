@@ -6,9 +6,13 @@ import {
   deleteRepository,
   getIndexStatus,
   indexRepository,
+  listFiles,
   listRepositories,
   queryRepository,
+  readFile,
   Repository,
+  FileContent,
+  FileEntry,
 } from "./api";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
@@ -26,6 +30,8 @@ export function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const [isIndexing, setIsIndexing] = useState(false);
+  const [files, setFiles] = useState<FileEntry[]>([]);
+  const [selectedFile, setSelectedFile] = useState<FileContent | null>(null);
 
   async function loadRepositories() {
     try {
@@ -146,6 +152,19 @@ export function App() {
     };
   }, [repositoryId, indexStatus]);
 
+  useEffect(() => {
+    if (!repositoryId || indexStatus !== "ready") {
+      setFiles([]);
+      setSelectedFile(null);
+      return;
+    }
+    void listFiles(apiBaseUrl, repositoryId)
+      .then(setFiles)
+      .catch((requestError) => {
+        setError(requestError instanceof Error ? requestError.message : "Could not load files");
+      });
+  }, [repositoryId, indexStatus]);
+
   return (
     <main className="shell">
       <header className="topbar">
@@ -260,6 +279,41 @@ export function App() {
               {isLoading ? "Searching..." : "Search"}
             </button>
           </form>
+
+          {indexStatus === "ready" && (
+            <section className="explorer">
+              <div className="explorer-header">
+                <div>
+                  <p className="section-label">Repository explorer</p>
+                  <h3>{selectedFile?.path ?? "Select a file"}</h3>
+                </div>
+                <span className="muted">{files.length} files indexed</span>
+              </div>
+              <div className="explorer-grid">
+                <div className="file-list">
+                  {files.map((file) => (
+                    <button
+                      className={selectedFile?.path === file.path ? "file selected" : "file"}
+                      key={file.path}
+                      type="button"
+                      onClick={() =>
+                        void readFile(apiBaseUrl, repositoryId, file.path)
+                          .then(setSelectedFile)
+                          .catch((requestError) =>
+                            setError(requestError instanceof Error ? requestError.message : "Could not read file"),
+                          )
+                      }
+                    >
+                      {file.path}
+                    </button>
+                  ))}
+                </div>
+                <pre className="source-viewer">
+                  <code>{selectedFile?.content ?? "Choose a file to inspect its source."}</code>
+                </pre>
+              </div>
+            </section>
+          )}
 
           {error && <div className="message error">{error}</div>}
           {!isLoading && !error && evidence.length === 0 && (
