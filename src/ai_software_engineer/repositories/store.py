@@ -103,6 +103,14 @@ class RepositoryStore:
             row[6],
         )
 
+    def delete(self, repository_id: UUID) -> bool:
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM repositories WHERE id = ?",
+                (str(repository_id),),
+            )
+        return cursor.rowcount > 0
+
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self._database_path)
         connection.execute("PRAGMA journal_mode = WAL")

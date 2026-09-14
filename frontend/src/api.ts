@@ -36,6 +36,7 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
     const body = await response.json().catch(() => null);
     throw new Error(body?.detail ?? `Request failed with status ${response.status}`);
   }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
@@ -53,6 +54,16 @@ export function createRepository(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, source_url: sourceUrl }),
   });
+}
+
+export function deleteRepository(
+  apiBaseUrl: string,
+  repositoryId: string,
+): Promise<void> {
+  return requestJson<void>(
+    `${apiBaseUrl}/repositories/${repositoryId}`,
+    { method: "DELETE" },
+  );
 }
 
 export function indexRepository(

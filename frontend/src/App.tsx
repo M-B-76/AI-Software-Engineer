@@ -3,6 +3,7 @@ import { FormEvent, useEffect, useState } from "react";
 import {
   Evidence,
   createRepository,
+  deleteRepository,
   getIndexStatus,
   indexRepository,
   listRepositories,
@@ -75,6 +76,25 @@ export function App() {
     } finally {
       setIsIndexing(false);
     }
+
+  }
+
+  async function removeRepository(repository: Repository) {
+    if (!window.confirm(`Remove ${repository.name} and its local clone?`)) return;
+    setError(null);
+    try {
+      await deleteRepository(apiBaseUrl, repository.id);
+      setRepositories((current) =>
+        current.filter((item) => item.id !== repository.id),
+      );
+      if (repositoryId === repository.id) {
+        setRepositoryId("");
+        setEvidence([]);
+        setIndexStatus("registered");
+      }
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not remove repository");
+    }
   }
 
   async function submit(event: FormEvent) {
@@ -141,18 +161,30 @@ export function App() {
             <p className="section-label">Repositories</p>
             {repositories.length === 0 && <p className="muted">No repositories registered.</p>}
             {repositories.map((repository) => (
-              <button
+              <div
                 className={`repository-item ${repository.id === repositoryId ? "selected" : ""}`}
                 key={repository.id}
-                onClick={() => {
-                  setRepositoryId(repository.id);
-                  setIndexStatus(repository.status);
-                }}
-                type="button"
               >
-                <strong>{repository.name}</strong>
-                <span>{repository.status}</span>
-              </button>
+                <button
+                  className="repository-select"
+                  onClick={() => {
+                    setRepositoryId(repository.id);
+                    setIndexStatus(repository.status);
+                  }}
+                  type="button"
+                >
+                  <strong>{repository.name}</strong>
+                  <span>{repository.status}</span>
+                </button>
+                <button
+                  className="repository-remove"
+                  onClick={() => void removeRepository(repository)}
+                  type="button"
+                  aria-label={`Remove ${repository.name}`}
+                >
+                  Remove
+                </button>
+              </div>
             ))}
           </div>
           <form className="index-form" onSubmit={queueIndexing}>

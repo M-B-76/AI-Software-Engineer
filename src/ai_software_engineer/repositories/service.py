@@ -1,4 +1,5 @@
 from uuid import UUID
+import shutil
 
 from ai_software_engineer.repositories.snapshot import (
     RepositoryIngestion,
@@ -27,6 +28,7 @@ class RepositoryService:
         self._snapshots: dict[UUID, RepositorySnapshot] = {}
         self._index_errors: dict[UUID, str] = {}
         self._indexer = RepositoryIndexer(storage_root)
+        self._storage_root = storage_root
         self._store = RepositoryStore(database_path)
         for repository, ref, error in self._store.list():
             self._repositories[repository.id] = repository
@@ -65,6 +67,17 @@ class RepositoryService:
         return tuple(
             sorted(self._repositories.values(), key=lambda repository: repository.created_at, reverse=True)
         )
+
+    def delete(self, repository_id: UUID) -> None:
+        self.get(repository_id)
+        self._store.delete(repository_id)
+        self._repositories.pop(repository_id, None)
+        self._index_refs.pop(repository_id, None)
+        self._index_errors.pop(repository_id, None)
+        self._snapshots.pop(repository_id, None)
+        clone_root = self._storage_root / str(repository_id)
+        if clone_root.exists():
+            shutil.rmtree(clone_root)
 
     def start_indexing(self, repository_id: UUID, ref: str) -> IndexStatus:
         repository = self.get(repository_id)
