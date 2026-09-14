@@ -18,7 +18,7 @@ export function App() {
   const [repositoryName, setRepositoryName] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [ref, setRef] = useState("main");
-  const [indexStatus, setIndexStatus] = useState<"registered" | "queued">("registered");
+  const [indexStatus, setIndexStatus] = useState<Repository["status"]>("registered");
   const [query, setQuery] = useState("");
   const [evidence, setEvidence] = useState<Evidence[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +64,7 @@ export function App() {
     try {
       const status = await indexRepository(apiBaseUrl, repositoryId.trim(), ref.trim());
       setIndexStatus(status.status);
+      if (status.error) setError(status.error);
       setRepositories((current) =>
         current.map((repository) =>
           repository.id === repositoryId ? { ...repository, status: status.status } : repository,

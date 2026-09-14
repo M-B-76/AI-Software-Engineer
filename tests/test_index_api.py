@@ -6,7 +6,7 @@ from ai_software_engineer.api.app import app
 client = TestClient(app)
 
 
-def test_index_endpoint_queues_selected_ref() -> None:
+def test_index_endpoint_reports_clone_failure() -> None:
     created = client.post(
         "/repositories",
         json={
@@ -21,5 +21,6 @@ def test_index_endpoint_queues_selected_ref() -> None:
     )
 
     assert response.status_code == 200
-    assert response.json()["status"] == "queued"
+    assert response.json()["status"] == "failed"
     assert response.json()["ref"] == "develop"
+    assert response.json()["error"]

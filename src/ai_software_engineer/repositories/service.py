@@ -1,6 +1,9 @@
 from uuid import UUID
 
 from ai_software_engineer.repositories.snapshot import RepositorySnapshot
+from pathlib import Path
+
+from .worker import IndexingError, RepositoryIndexer
 
 from .models import IndexStatus, Repository, RepositoryCreate, RepositoryStatus
 
@@ -10,10 +13,12 @@ class RepositoryNotFoundError(LookupError):
 
 
 class RepositoryService:
-    def __init__(self) -> None:
+    def __init__(self, storage_root: Path = Path(".data/repositories")) -> None:
         self._repositories: dict[UUID, Repository] = {}
         self._index_refs: dict[UUID, str] = {}
         self._snapshots: dict[UUID, RepositorySnapshot] = {}
+        self._index_errors: dict[UUID, str] = {}
+        self._indexer = RepositoryIndexer(storage_root)
 
     def create(self, request: RepositoryCreate) -> Repository:
         repository = Repository(
@@ -36,14 +41,38 @@ class RepositoryService:
 
     def start_indexing(self, repository_id: UUID, ref: str) -> IndexStatus:
         repository = self.get(repository_id)
-        queued_repository = repository.model_copy(
-            update={"status": RepositoryStatus.QUEUED}
+        indexing_repository = repository.model_copy(
+            update={"status": RepositoryStatus.INDEXING}
         )
-        self._repositories[repository_id] = queued_repository
+        self._repositories[repository_id] = indexing_repository
         self._index_refs[repository_id] = ref
+        self._index_errors.pop(repository_id, None)
+        try:
+            snapshot = self._indexer.index(
+                repository_id,
+                str(repository.source_url),
+                ref,
+            )
+        except IndexingError as error:
+            self._index_errors[repository_id] = str(error)
+            failed_repository = repository.model_copy(
+                update={"status": RepositoryStatus.FAILED}
+            )
+            self._repositories[repository_id] = failed_repository
+            return IndexStatus(
+                repository_id=repository_id,
+                status=failed_repository.status,
+                ref=ref,
+                error=str(error),
+            )
+        self._snapshots[repository_id] = snapshot
+        ready_repository = repository.model_copy(
+            update={"status": RepositoryStatus.READY}
+        )
+        self._repositories[repository_id] = ready_repository
         return IndexStatus(
             repository_id=repository_id,
-            status=queued_repository.status,
+            status=ready_repository.status,
             ref=ref,
         )
 
@@ -53,6 +82,7 @@ class RepositoryService:
             repository_id=repository_id,
             status=repository.status,
             ref=self._index_refs.get(repository_id),
+            error=self._index_errors.get(repository_id),
         )
 
     def attach_snapshot(
