@@ -119,21 +119,32 @@ export function App() {
   useEffect(() => {
     if (!repositoryId) return;
     let active = true;
+    let interval: number | undefined;
     const poll = async () => {
       try {
         const status = await getIndexStatus(apiBaseUrl, repositoryId);
         if (!active) return;
         setIndexStatus(status.status);
+        setRepositories((current) =>
+          current.map((repository) =>
+            repository.id === repositoryId
+              ? { ...repository, status: status.status }
+              : repository,
+          ),
+        );
         if (status.error) setError(status.error);
+        if (status.status === "ready" || status.status === "failed" || status.status === "registered") {
+          if (interval !== undefined) window.clearInterval(interval);
+        }
       } catch {
         if (active) setIndexStatus("registered");
       }
     };
     void poll();
-    const interval = window.setInterval(() => void poll(), 1500);
+    interval = window.setInterval(() => void poll(), 1500);
     return () => {
       active = false;
-      window.clearInterval(interval);
+      if (interval !== undefined) window.clearInterval(interval);
     };
   }, [repositoryId]);
 
