@@ -84,7 +84,7 @@ def create_explorer_router(repository_service: RepositoryService) -> APIRouter:
             content = path.read_text(encoding="utf-8")
         except UnicodeDecodeError as error:
             raise HTTPException(status_code=415, detail="File is not UTF-8 text") from error
-        relative = path.relative_to(snapshot.root).as_posix()
+        relative = path.relative_to(snapshot.root.resolve()).as_posix()
         scanned = next((file for file in snapshot.scan.files if file.path.as_posix() == relative), None)
         return FileContent(
             path=relative,

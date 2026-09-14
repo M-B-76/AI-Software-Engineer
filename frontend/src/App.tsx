@@ -293,6 +293,45 @@ export function App() {
             </button>
           </form>
 
+          {error && <div className="message error">{error}</div>}
+          {!isLoading && !error && evidence.length === 0 && (
+            <div className="empty-state">
+              <span className="empty-icon">⌕</span>
+              <h3>No evidence yet</h3>
+              <p>Enter a repository ID and ask a question to inspect grounded results.</p>
+            </div>
+          )}
+          {isLoading && <div className="message">Collecting repository evidence...</div>}
+
+          <div className="results">
+            {evidence.map((item) => (
+              <article
+                className="evidence-card evidence-selectable"
+                key={`${item.path}:${item.start_line}:${item.symbol}`}
+                onClick={() => void openEvidence(item)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") void openEvidence(item);
+                }}
+                role="button"
+                tabIndex={0}
+              >
+                <div className="card-header">
+                  <div>
+                    <strong>{item.path}</strong>
+                    {item.symbol && <span className="symbol">::{item.symbol}</span>}
+                  </div>
+                  <span className="score">{Math.round(Math.min(item.score, 1) * 100)}% match</span>
+                </div>
+                <div className="metadata">
+                  <span>{item.language ?? "text"}</span>
+                  <span>Lines {item.start_line}-{item.end_line}</span>
+                  {item.sources.map((source) => <span key={source}>{source}</span>)}
+                </div>
+                <pre><code>{item.content}</code></pre>
+              </article>
+            ))}
+          </div>
+
           {indexStatus === "ready" && (
             <section className="explorer">
               <div className="explorer-header">
@@ -337,45 +376,6 @@ export function App() {
               </div>
             </section>
           )}
-
-          {error && <div className="message error">{error}</div>}
-          {!isLoading && !error && evidence.length === 0 && (
-            <div className="empty-state">
-              <span className="empty-icon">⌕</span>
-              <h3>No evidence yet</h3>
-              <p>Enter a repository ID and ask a question to inspect grounded results.</p>
-            </div>
-          )}
-          {isLoading && <div className="message">Collecting repository evidence...</div>}
-
-          <div className="results">
-            {evidence.map((item) => (
-              <article
-                className="evidence-card evidence-selectable"
-                key={`${item.path}:${item.start_line}:${item.symbol}`}
-                onClick={() => void openEvidence(item)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") void openEvidence(item);
-                }}
-                role="button"
-                tabIndex={0}
-              >
-                <div className="card-header">
-                  <div>
-                    <strong>{item.path}</strong>
-                    {item.symbol && <span className="symbol">::{item.symbol}</span>}
-                  </div>
-                  <span className="score">{Math.round(Math.min(item.score, 1) * 100)}% match</span>
-                </div>
-                <div className="metadata">
-                  <span>{item.language ?? "text"}</span>
-                  <span>Lines {item.start_line}-{item.end_line}</span>
-                  {item.sources.map((source) => <span key={source}>{source}</span>)}
-                </div>
-                <pre><code>{item.content}</code></pre>
-              </article>
-            ))}
-          </div>
         </section>
       </section>
     </main>
