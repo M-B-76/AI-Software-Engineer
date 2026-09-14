@@ -181,8 +181,9 @@ export function App() {
                   onClick={() => void removeRepository(repository)}
                   type="button"
                   aria-label={`Remove ${repository.name}`}
+                  title={`Remove ${repository.name}`}
                 >
-                  Remove
+                  ×
                 </button>
               </div>
             ))}
