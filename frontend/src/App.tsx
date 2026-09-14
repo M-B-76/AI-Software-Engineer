@@ -32,6 +32,7 @@ export function App() {
   const [isIndexing, setIsIndexing] = useState(false);
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [selectedFile, setSelectedFile] = useState<FileContent | null>(null);
+  const [highlightedLines, setHighlightedLines] = useState<[number, number] | null>(null);
 
   async function loadRepositories() {
     try {
@@ -156,6 +157,7 @@ export function App() {
     if (!repositoryId || indexStatus !== "ready") {
       setFiles([]);
       setSelectedFile(null);
+      setHighlightedLines(null);
       return;
     }
     void listFiles(apiBaseUrl, repositoryId)
@@ -164,6 +166,17 @@ export function App() {
         setError(requestError instanceof Error ? requestError.message : "Could not load files");
       });
   }, [repositoryId, indexStatus]);
+
+  async function openEvidence(item: Evidence) {
+    setError(null);
+    try {
+      setSelectedFile(await readFile(apiBaseUrl, repositoryId, item.path));
+      setHighlightedLines([item.start_line, item.end_line]);
+      document.querySelector(".source-viewer")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not open evidence file");
+    }
+  }
 
   return (
     <main className="shell">
@@ -309,7 +322,17 @@ export function App() {
                   ))}
                 </div>
                 <pre className="source-viewer">
-                  <code>{selectedFile?.content ?? "Choose a file to inspect its source."}</code>
+                  {selectedFile ? selectedFile.content.split("\n").map((line, index) => {
+                    const lineNumber = index + 1;
+                    const highlighted = highlightedLines
+                      ? lineNumber >= highlightedLines[0] && lineNumber <= highlightedLines[1]
+                      : false;
+                    return (
+                      <span className={highlighted ? "source-line highlighted" : "source-line"} key={lineNumber}>
+                        <span className="line-number">{lineNumber}</span>{line}{"\n"}
+                      </span>
+                    );
+                  }) : <code>Choose a file to inspect its source.</code>}
                 </pre>
               </div>
             </section>
@@ -327,7 +350,16 @@ export function App() {
 
           <div className="results">
             {evidence.map((item) => (
-              <article className="evidence-card" key={`${item.path}:${item.start_line}:${item.symbol}`}>
+              <article
+                className="evidence-card evidence-selectable"
+                key={`${item.path}:${item.start_line}:${item.symbol}`}
+                onClick={() => void openEvidence(item)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") void openEvidence(item);
+                }}
+                role="button"
+                tabIndex={0}
+              >
                 <div className="card-header">
                   <div>
                     <strong>{item.path}</strong>
