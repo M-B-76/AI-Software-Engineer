@@ -23,6 +23,12 @@ export type Repository = {
   created_at: string;
 };
 
+export type IndexStatus = {
+  repository_id: string;
+  status: "registered" | "queued";
+  ref: string | null;
+};
+
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, options);
   if (!response.ok) {
@@ -46,6 +52,30 @@ export function createRepository(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, source_url: sourceUrl }),
   });
+}
+
+export function indexRepository(
+  apiBaseUrl: string,
+  repositoryId: string,
+  ref: string,
+): Promise<IndexStatus> {
+  return requestJson<IndexStatus>(
+    `${apiBaseUrl}/repositories/${repositoryId}/index`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ref }),
+    },
+  );
+}
+
+export function getIndexStatus(
+  apiBaseUrl: string,
+  repositoryId: string,
+): Promise<IndexStatus> {
+  return requestJson<IndexStatus>(
+    `${apiBaseUrl}/repositories/${repositoryId}/index`,
+  );
 }
 
 export async function queryRepository(

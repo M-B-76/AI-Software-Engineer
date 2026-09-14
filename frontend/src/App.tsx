@@ -3,6 +3,8 @@ import { FormEvent, useEffect, useState } from "react";
 import {
   Evidence,
   createRepository,
+  getIndexStatus,
+  indexRepository,
   listRepositories,
   queryRepository,
   Repository,
@@ -15,11 +17,14 @@ export function App() {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [repositoryName, setRepositoryName] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
+  const [ref, setRef] = useState("main");
+  const [indexStatus, setIndexStatus] = useState<"registered" | "queued">("registered");
   const [query, setQuery] = useState("");
   const [evidence, setEvidence] = useState<Evidence[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
+  const [isIndexing, setIsIndexing] = useState(false);
 
   async function loadRepositories() {
     try {
@@ -41,12 +46,33 @@ export function App() {
       );
       setRepositories((current) => [repository, ...current]);
       setRepositoryId(repository.id);
+      setIndexStatus(repository.status);
       setRepositoryName("");
       setSourceUrl("");
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Could not register repository");
     } finally {
       setIsRegistering(false);
+    }
+  }
+
+  async function queueIndexing(event: FormEvent) {
+    event.preventDefault();
+    if (!repositoryId.trim()) return;
+    setError(null);
+    setIsIndexing(true);
+    try {
+      const status = await indexRepository(apiBaseUrl, repositoryId.trim(), ref.trim());
+      setIndexStatus(status.status);
+      setRepositories((current) =>
+        current.map((repository) =>
+          repository.id === repositoryId ? { ...repository, status: status.status } : repository,
+        ),
+      );
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not queue indexing");
+    } finally {
+      setIsIndexing(false);
     }
   }
 
@@ -63,11 +89,18 @@ export function App() {
     } finally {
       setIsLoading(false);
     }
-
-    useEffect(() => {
-      void loadRepositories();
-    }, []);
   }
+
+  useEffect(() => {
+    void loadRepositories();
+  }, []);
+
+  useEffect(() => {
+    if (!repositoryId) return;
+    void getIndexStatus(apiBaseUrl, repositoryId)
+      .then((status) => setIndexStatus(status.status))
+      .catch(() => setIndexStatus("registered"));
+  }, [repositoryId]);
 
   return (
     <main className="shell">
@@ -110,7 +143,10 @@ export function App() {
               <button
                 className={`repository-item ${repository.id === repositoryId ? "selected" : ""}`}
                 key={repository.id}
-                onClick={() => setRepositoryId(repository.id)}
+                onClick={() => {
+                  setRepositoryId(repository.id);
+                  setIndexStatus(repository.status);
+                }}
                 type="button"
               >
                 <strong>{repository.name}</strong>
@@ -118,6 +154,21 @@ export function App() {
               </button>
             ))}
           </div>
+          <form className="index-form" onSubmit={queueIndexing}>
+            <label>
+              Index repository
+              <input
+                value={ref}
+                onChange={(event) => setRef(event.target.value)}
+                placeholder="Branch or ref"
+                required
+              />
+            </label>
+            <button type="submit" disabled={isIndexing || !repositoryId.trim()}>
+              {isIndexing ? "Queueing..." : "Queue indexing"}
+            </button>
+            <span className="index-status">Status: {indexStatus}</span>
+          </form>
           <label>
             Repository ID
             <input
