@@ -29,6 +29,11 @@ class RepositoryService:
         except KeyError as error:
             raise RepositoryNotFoundError(repository_id) from error
 
+    def list(self) -> tuple[Repository, ...]:
+        return tuple(
+            sorted(self._repositories.values(), key=lambda repository: repository.created_at, reverse=True)
+        )
+
     def start_indexing(self, repository_id: UUID, ref: str) -> IndexStatus:
         repository = self.get(repository_id)
         queued_repository = repository.model_copy(

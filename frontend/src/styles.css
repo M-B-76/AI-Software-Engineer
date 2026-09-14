@@ -22,6 +22,15 @@ h2 { font-size: 42px; line-height: 1.1; margin-bottom: 12px; letter-spacing: -.0
 label { display: grid; gap: 9px; color: #aab7ca; font-size: 12px; font-weight: 600; }
 input { width: 100%; border: 1px solid #2d394c; border-radius: 7px; padding: 12px; color: #e8edf5; background: #111824; outline: none; }
 input:focus { border-color: #6d83a6; box-shadow: 0 0 0 3px #6d83a622; }
+.register-form { display: grid; gap: 10px; margin-top: 20px; }
+.register-form button { border: 1px solid #39556b; border-radius: 6px; padding: 9px; color: #b9e7d5; background: #142a2c; cursor: pointer; font-size: 12px; font-weight: 700; }
+.register-form button:disabled { cursor: not-allowed; opacity: .55; }
+.repository-list { display: grid; gap: 7px; margin-top: 34px; }
+.muted { color: #718198; font-size: 12px; }
+.repository-item { display: grid; gap: 5px; border: 1px solid transparent; border-radius: 6px; padding: 9px 10px; color: #b8c4d5; background: transparent; cursor: pointer; text-align: left; }
+.repository-item:hover, .repository-item.selected { border-color: #33465d; background: #141e2c; }
+.repository-item strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.repository-item span { color: #718198; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
 .architecture-note { margin-top: 56px; border-left: 2px solid #6d83a6; padding: 0 0 0 14px; }
 .architecture-note span { color: #8191aa; font-size: 10px; letter-spacing: .14em; }
 .architecture-note p, .intro p { color: #8c9bb2; font-size: 14px; line-height: 1.6; }

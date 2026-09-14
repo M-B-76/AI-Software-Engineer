@@ -22,6 +22,11 @@ def create_repository(request: RepositoryCreate) -> Repository:
     return repository_service.create(request)
 
 
+@router.get("", response_model=tuple[Repository, ...])
+def list_repositories() -> tuple[Repository, ...]:
+    return repository_service.list()
+
+
 @router.get("/{repository_id}", response_model=Repository)
 def get_repository(repository_id: UUID) -> Repository:
     try:

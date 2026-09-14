@@ -1,15 +1,54 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
-import { Evidence, queryRepository } from "./api";
+import {
+  Evidence,
+  createRepository,
+  listRepositories,
+  queryRepository,
+  Repository,
+} from "./api";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 
 export function App() {
   const [repositoryId, setRepositoryId] = useState("");
+  const [repositories, setRepositories] = useState<Repository[]>([]);
+  const [repositoryName, setRepositoryName] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
   const [query, setQuery] = useState("");
   const [evidence, setEvidence] = useState<Evidence[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(false);
+
+  async function loadRepositories() {
+    try {
+      setRepositories(await listRepositories(apiBaseUrl));
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not load repositories");
+    }
+  }
+
+  async function registerRepository(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setIsRegistering(true);
+    try {
+      const repository = await createRepository(
+        apiBaseUrl,
+        repositoryName.trim(),
+        sourceUrl.trim(),
+      );
+      setRepositories((current) => [repository, ...current]);
+      setRepositoryId(repository.id);
+      setRepositoryName("");
+      setSourceUrl("");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not register repository");
+    } finally {
+      setIsRegistering(false);
+    }
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -24,6 +63,10 @@ export function App() {
     } finally {
       setIsLoading(false);
     }
+
+    useEffect(() => {
+      void loadRepositories();
+    }, []);
   }
 
   return (
@@ -39,6 +82,42 @@ export function App() {
       <section className="workspace">
         <aside className="sidebar">
           <p className="section-label">Repository workspace</p>
+          <form className="register-form" onSubmit={registerRepository}>
+            <label>
+              Register repository
+              <input
+                value={repositoryName}
+                onChange={(event) => setRepositoryName(event.target.value)}
+                placeholder="Repository name"
+                required
+              />
+            </label>
+            <input
+              value={sourceUrl}
+              onChange={(event) => setSourceUrl(event.target.value)}
+              placeholder="https://github.com/org/repo"
+              type="url"
+              required
+            />
+            <button type="submit" disabled={isRegistering}>
+              {isRegistering ? "Registering..." : "Register"}
+            </button>
+          </form>
+          <div className="repository-list">
+            <p className="section-label">Repositories</p>
+            {repositories.length === 0 && <p className="muted">No repositories registered.</p>}
+            {repositories.map((repository) => (
+              <button
+                className={`repository-item ${repository.id === repositoryId ? "selected" : ""}`}
+                key={repository.id}
+                onClick={() => setRepositoryId(repository.id)}
+                type="button"
+              >
+                <strong>{repository.name}</strong>
+                <span>{repository.status}</span>
+              </button>
+            ))}
+          </div>
           <label>
             Repository ID
             <input
