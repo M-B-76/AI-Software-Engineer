@@ -223,7 +223,7 @@ export function App() {
                     <strong>{item.path}</strong>
                     {item.symbol && <span className="symbol">::{item.symbol}</span>}
                   </div>
-                  <span className="score">{Math.round(item.score * 100)}% match</span>
+                  <span className="score">{Math.round(Math.min(item.score, 1) * 100)}% match</span>
                 </div>
                 <div className="metadata">
                   <span>{item.language ?? "text"}</span>

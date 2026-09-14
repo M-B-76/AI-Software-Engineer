@@ -35,21 +35,22 @@ class HybridRetriever:
         if limit < 1:
             raise ValueError("Retrieval limit must be positive")
 
-        candidates: dict[str, tuple[float, set[str]]] = {}
+        candidates: dict[str, dict[str, float | set[str]]] = {}
         for result in self._vector_store.search(
             query, limit=max(limit * 3, 10), repository_id=self._snapshot.repository_id
         ):
-            self._add(candidates, result.chunk, max(0.0, result.score), "semantic")
+            self._add(candidates, result.chunk, max(0.0, min(result.score, 1.0)), "semantic")
 
         terms = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_.]*", query.lower()))
         for chunk in self._chunks:
             content = chunk.content.lower()
-            exact_matches = sum(term in content for term in terms)
+            content_terms = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_.]*", content))
+            exact_matches = len(terms & content_terms)
             if exact_matches:
                 self._add(
                     candidates,
                     chunk,
-                    0.25 * exact_matches,
+                    exact_matches / len(terms),
                     "exact",
                 )
             if chunk.metadata.symbol:
@@ -59,7 +60,7 @@ class HybridRetriever:
                     self._add(
                         candidates,
                         chunk,
-                        0.75 * len(matched_parts),
+                        len(matched_parts) / len(terms),
                         "symbol",
                     )
 
@@ -67,12 +68,16 @@ class HybridRetriever:
             if any(term in dependency.target.lower() for term in terms):
                 for chunk in self._chunks:
                     if chunk.metadata.path == dependency.source:
-                        self._add(candidates, chunk, 0.5, "dependency")
+                        self._add(candidates, chunk, 1.0, "dependency")
 
         ranked = sorted(
             (
-                Evidence(chunk=self._by_id[chunk_id], score=score, sources=tuple(sources))
-                for chunk_id, (score, sources) in candidates.items()
+                Evidence(
+                    chunk=self._by_id[chunk_id],
+                    score=_weighted_score(values),
+                    sources=tuple(sorted(values["sources"])),
+                )
+                for chunk_id, values in candidates.items()
             ),
             key=lambda evidence: evidence.score,
             reverse=True,
@@ -81,11 +86,27 @@ class HybridRetriever:
 
     @staticmethod
     def _add(
-        candidates: dict[str, tuple[float, set[str]]],
+        candidates: dict[str, dict[str, float | set[str]]],
         chunk: SourceChunk,
         score: float,
         source: str,
     ) -> None:
-        current_score, sources = candidates.get(chunk.id, (0.0, set()))
+        values = candidates.setdefault(chunk.id, {"scores": {}, "sources": set()})
+        scores = values["scores"]
+        sources = values["sources"]
+        assert isinstance(scores, dict)
+        assert isinstance(sources, set)
+        scores[source] = max(float(scores.get(source, 0.0)), score)
         sources.add(source)
-        candidates[chunk.id] = (current_score + score, sources)
+
+
+def _weighted_score(values: dict[str, float | set[str]]) -> float:
+    scores = values["scores"]
+    assert isinstance(scores, dict)
+    weighted = (
+        0.35 * float(scores.get("semantic", 0.0))
+        + 0.25 * float(scores.get("exact", 0.0))
+        + 0.25 * float(scores.get("symbol", 0.0))
+        + 0.15 * float(scores.get("dependency", 0.0))
+    )
+    return min(max(weighted, 0.0), 1.0)

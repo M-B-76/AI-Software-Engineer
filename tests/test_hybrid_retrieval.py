@@ -32,6 +32,7 @@ def test_hybrid_retrieval_combines_exact_symbol_and_dependency_evidence(
         result for result in results if result.chunk.metadata.symbol == "Service.run"
     )
     assert {"exact", "symbol", "dependency"} <= set(method_result.sources)
+    assert all(0 <= result.score <= 1 for result in results)
 
 
 def test_hybrid_retrieval_validates_query_and_limit(tmp_path: Path) -> None:
