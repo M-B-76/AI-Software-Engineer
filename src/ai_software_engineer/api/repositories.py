@@ -43,7 +43,11 @@ def delete_repository(repository_id: UUID) -> None:
         raise HTTPException(status_code=404, detail="Repository not found") from error
 
 
-@router.post("/{repository_id}/index", response_model=IndexStatus)
+@router.post(
+    "/{repository_id}/index",
+    response_model=IndexStatus,
+    status_code=status.HTTP_202_ACCEPTED,
+)
 def index_repository(repository_id: UUID, request: IndexRequest) -> IndexStatus:
     try:
         return repository_service.start_indexing(repository_id, request.ref)

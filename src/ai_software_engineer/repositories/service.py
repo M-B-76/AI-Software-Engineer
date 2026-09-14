@@ -1,5 +1,7 @@
-from uuid import UUID
+from uuid import UUID, uuid4
 import shutil
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 
 from ai_software_engineer.repositories.snapshot import (
     RepositoryIngestion,
@@ -27,15 +29,20 @@ class RepositoryService:
         self._index_refs: dict[UUID, str] = {}
         self._snapshots: dict[UUID, RepositorySnapshot] = {}
         self._index_errors: dict[UUID, str] = {}
+        self._index_jobs: dict[UUID, UUID] = {}
+        self._lock = Lock()
+        self._executor = ThreadPoolExecutor(max_workers=2)
         self._indexer = RepositoryIndexer(storage_root)
         self._storage_root = storage_root
         self._store = RepositoryStore(database_path)
-        for repository, ref, error in self._store.list():
+        for repository, ref, error, job_id in self._store.list():
             self._repositories[repository.id] = repository
             if ref is not None:
                 self._index_refs[repository.id] = ref
             if error is not None:
                 self._index_errors[repository.id] = error
+            if job_id is not None:
+                self._index_jobs[repository.id] = job_id
             if repository.status is RepositoryStatus.READY:
                 clone_root = storage_root / str(repository.id)
                 if clone_root.is_dir():
@@ -74,6 +81,7 @@ class RepositoryService:
         self._repositories.pop(repository_id, None)
         self._index_refs.pop(repository_id, None)
         self._index_errors.pop(repository_id, None)
+        self._index_jobs.pop(repository_id, None)
         self._snapshots.pop(repository_id, None)
         clone_root = self._storage_root / str(repository_id)
         if clone_root.exists():
@@ -81,49 +89,48 @@ class RepositoryService:
 
     def start_indexing(self, repository_id: UUID, ref: str) -> IndexStatus:
         repository = self.get(repository_id)
-        indexing_repository = repository.model_copy(
-            update={"status": RepositoryStatus.INDEXING}
-        )
+        job_id = uuid4()
+        indexing_repository = repository.model_copy(update={"status": RepositoryStatus.QUEUED})
         self._repositories[repository_id] = indexing_repository
         self._index_refs[repository_id] = ref
+        self._index_jobs[repository_id] = job_id
         self._index_errors.pop(repository_id, None)
-        self._store.save(indexing_repository, ref)
-        try:
-            snapshot = self._indexer.index(
-                repository_id,
-                str(repository.source_url),
-                ref,
-            )
-        except IndexingError as error:
-            self._index_errors[repository_id] = str(error)
-            failed_repository = repository.model_copy(
-                update={"status": RepositoryStatus.FAILED}
-            )
-            self._repositories[repository_id] = failed_repository
-            self._store.save(failed_repository, ref, str(error))
-            return IndexStatus(
-                repository_id=repository_id,
-                status=failed_repository.status,
-                ref=ref,
-                error=str(error),
-            )
-        self._snapshots[repository_id] = snapshot
-        ready_repository = repository.model_copy(
-            update={"status": RepositoryStatus.READY}
-        )
-        self._repositories[repository_id] = ready_repository
-        self._store.save(ready_repository, ref)
+        self._store.save(indexing_repository, ref, job_id=job_id)
+        self._executor.submit(self._run_indexing, repository, ref, job_id)
         return IndexStatus(
             repository_id=repository_id,
-            status=ready_repository.status,
+            job_id=job_id,
+            status=indexing_repository.status,
             ref=ref,
         )
+
+    def _run_indexing(self, repository: Repository, ref: str, job_id: UUID) -> None:
+        with self._lock:
+            self._repositories[repository.id] = repository.model_copy(
+                update={"status": RepositoryStatus.INDEXING}
+            )
+            self._store.save(self._repositories[repository.id], ref, job_id=job_id)
+        try:
+            snapshot = self._indexer.index(repository.id, str(repository.source_url), ref)
+        except IndexingError as error:
+            with self._lock:
+                self._index_errors[repository.id] = str(error)
+                failed = repository.model_copy(update={"status": RepositoryStatus.FAILED})
+                self._repositories[repository.id] = failed
+                self._store.save(failed, ref, str(error), job_id)
+            return
+        with self._lock:
+            self._snapshots[repository.id] = snapshot
+            ready = repository.model_copy(update={"status": RepositoryStatus.READY})
+            self._repositories[repository.id] = ready
+            self._store.save(ready, ref, job_id=job_id)
 
     def index_status(self, repository_id: UUID) -> IndexStatus:
         repository = self.get(repository_id)
         return IndexStatus(
             repository_id=repository_id,
             status=repository.status,
+            job_id=self._index_jobs.get(repository_id),
             ref=self._index_refs.get(repository_id),
             error=self._index_errors.get(repository_id),
         )

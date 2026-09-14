@@ -6,7 +6,7 @@ from ai_software_engineer.api.app import app
 client = TestClient(app)
 
 
-def test_repository_index_reports_unreachable_source() -> None:
+def test_repository_index_queues_unreachable_source() -> None:
     created = client.post(
         "/repositories",
         json={"name": "example", "source_url": "https://github.com/example/repo"},
@@ -22,10 +22,10 @@ def test_repository_index_reports_unreachable_source() -> None:
         json={"ref": "main"},
     )
 
-    assert indexed.status_code == 200
-    assert indexed.json()["status"] == "failed"
+    assert indexed.status_code == 202
+    assert indexed.json()["status"] == "queued"
     assert indexed.json()["ref"] == "main"
-    assert indexed.json()["error"]
+    assert indexed.json()["job_id"]
 
 
 def test_unknown_repository_returns_not_found() -> None:

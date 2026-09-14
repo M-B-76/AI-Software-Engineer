@@ -19,13 +19,13 @@ export type Repository = {
   id: string;
   name: string;
   source_url: string;
-  status: "registered" | "indexing" | "ready" | "failed";
+  status: "registered" | "queued" | "indexing" | "ready" | "failed";
   created_at: string;
 };
 
 export type IndexStatus = {
   repository_id: string;
-  status: "registered" | "indexing" | "ready" | "failed";
+  status: "registered" | "queued" | "indexing" | "ready" | "failed";
   ref: string | null;
   error: string | null;
 };

@@ -24,19 +24,26 @@ class RepositoryStore:
                 )
                 """
             )
+            columns = {
+                row[1]
+                for row in connection.execute("PRAGMA table_info(repositories)")
+            }
+            if "job_id" not in columns:
+                connection.execute("ALTER TABLE repositories ADD COLUMN job_id TEXT")
 
     def save(
         self,
         repository: Repository,
         ref: str | None = None,
         error: str | None = None,
+        job_id: UUID | None = None,
     ) -> None:
         with self._connect() as connection:
             connection.execute(
                 """
                 INSERT INTO repositories
-                    (id, name, source_url, status, created_at, ref, error)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (id, name, source_url, status, created_at, ref, error, job_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     name = excluded.name,
                     source_url = excluded.source_url,
@@ -44,6 +51,7 @@ class RepositoryStore:
                     created_at = excluded.created_at,
                     ref = excluded.ref,
                     error = excluded.error
+                    , job_id = excluded.job_id
                 """,
                 (
                     str(repository.id),
@@ -53,14 +61,17 @@ class RepositoryStore:
                     repository.created_at.isoformat(),
                     ref,
                     error,
+                    str(job_id) if job_id else None,
                 ),
             )
 
-    def list(self) -> tuple[tuple[Repository, str | None, str | None], ...]:
+    def list(
+        self,
+    ) -> tuple[tuple[Repository, str | None, str | None, UUID | None], ...]:
         with self._connect() as connection:
             rows = connection.execute(
                 """
-                SELECT id, name, source_url, status, created_at, ref, error
+                SELECT id, name, source_url, status, created_at, ref, error, job_id
                 FROM repositories
                 ORDER BY created_at DESC
                 """
@@ -76,15 +87,18 @@ class RepositoryStore:
                 ),
                 row[5],
                 row[6],
+                UUID(row[7]) if row[7] else None,
             )
             for row in rows
         )
 
-    def get(self, repository_id: UUID) -> tuple[Repository, str | None, str | None] | None:
+    def get(
+        self, repository_id: UUID
+    ) -> tuple[Repository, str | None, str | None, UUID | None] | None:
         with self._connect() as connection:
             row = connection.execute(
                 """
-                SELECT id, name, source_url, status, created_at, ref, error
+                SELECT id, name, source_url, status, created_at, ref, error, job_id
                 FROM repositories WHERE id = ?
                 """,
                 (str(repository_id),),
@@ -101,6 +115,7 @@ class RepositoryStore:
             ),
             row[5],
             row[6],
+            UUID(row[7]) if row[7] else None,
         )
 
     def delete(self, repository_id: UUID) -> bool:

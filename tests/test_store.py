@@ -18,4 +18,4 @@ def test_repository_store_persists_metadata_and_status(tmp_path: Path) -> None:
 
     assert loaded is not None
     assert loaded[0] == repository
-    assert loaded[1:] == ("main", None)
+    assert loaded[1:] == ("main", None, None)

@@ -118,9 +118,23 @@ export function App() {
 
   useEffect(() => {
     if (!repositoryId) return;
-    void getIndexStatus(apiBaseUrl, repositoryId)
-      .then((status) => setIndexStatus(status.status))
-      .catch(() => setIndexStatus("registered"));
+    let active = true;
+    const poll = async () => {
+      try {
+        const status = await getIndexStatus(apiBaseUrl, repositoryId);
+        if (!active) return;
+        setIndexStatus(status.status);
+        if (status.error) setError(status.error);
+      } catch {
+        if (active) setIndexStatus("registered");
+      }
+    };
+    void poll();
+    const interval = window.setInterval(() => void poll(), 1500);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
   }, [repositoryId]);
 
   return (

@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, HttpUrl
 
 class RepositoryStatus(StrEnum):
     REGISTERED = "registered"
+    QUEUED = "queued"
     INDEXING = "indexing"
     READY = "ready"
     FAILED = "failed"
@@ -33,6 +34,7 @@ class IndexRequest(BaseModel):
 
 class IndexStatus(BaseModel):
     repository_id: UUID
+    job_id: UUID | None = None
     status: RepositoryStatus
     ref: str | None = None
     error: str | None = None
