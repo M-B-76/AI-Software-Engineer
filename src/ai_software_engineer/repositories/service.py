@@ -4,6 +4,7 @@ from ai_software_engineer.repositories.snapshot import RepositorySnapshot
 from pathlib import Path
 
 from .worker import IndexingError, RepositoryIndexer
+from .store import RepositoryStore
 
 from .models import IndexStatus, Repository, RepositoryCreate, RepositoryStatus
 
@@ -13,12 +14,23 @@ class RepositoryNotFoundError(LookupError):
 
 
 class RepositoryService:
-    def __init__(self, storage_root: Path = Path(".data/repositories")) -> None:
+    def __init__(
+        self,
+        storage_root: Path = Path(".data/repositories"),
+        database_path: Path = Path(".data/repositories.sqlite3"),
+    ) -> None:
         self._repositories: dict[UUID, Repository] = {}
         self._index_refs: dict[UUID, str] = {}
         self._snapshots: dict[UUID, RepositorySnapshot] = {}
         self._index_errors: dict[UUID, str] = {}
         self._indexer = RepositoryIndexer(storage_root)
+        self._store = RepositoryStore(database_path)
+        for repository, ref, error in self._store.list():
+            self._repositories[repository.id] = repository
+            if ref is not None:
+                self._index_refs[repository.id] = ref
+            if error is not None:
+                self._index_errors[repository.id] = error
 
     def create(self, request: RepositoryCreate) -> Repository:
         repository = Repository(
@@ -26,13 +38,18 @@ class RepositoryService:
             source_url=request.source_url,
         )
         self._repositories[repository.id] = repository
+        self._store.save(repository)
         return repository
 
     def get(self, repository_id: UUID) -> Repository:
-        try:
-            return self._repositories[repository_id]
-        except KeyError as error:
-            raise RepositoryNotFoundError(repository_id) from error
+        repository = self._repositories.get(repository_id)
+        if repository is None:
+            persisted = self._store.get(repository_id)
+            if persisted is None:
+                raise RepositoryNotFoundError(repository_id)
+            repository = persisted[0]
+            self._repositories[repository_id] = repository
+        return repository
 
     def list(self) -> tuple[Repository, ...]:
         return tuple(
@@ -47,6 +64,7 @@ class RepositoryService:
         self._repositories[repository_id] = indexing_repository
         self._index_refs[repository_id] = ref
         self._index_errors.pop(repository_id, None)
+        self._store.save(indexing_repository, ref)
         try:
             snapshot = self._indexer.index(
                 repository_id,
@@ -59,6 +77,7 @@ class RepositoryService:
                 update={"status": RepositoryStatus.FAILED}
             )
             self._repositories[repository_id] = failed_repository
+            self._store.save(failed_repository, ref, str(error))
             return IndexStatus(
                 repository_id=repository_id,
                 status=failed_repository.status,
@@ -70,6 +89,7 @@ class RepositoryService:
             update={"status": RepositoryStatus.READY}
         )
         self._repositories[repository_id] = ready_repository
+        self._store.save(ready_repository, ref)
         return IndexStatus(
             repository_id=repository_id,
             status=ready_repository.status,
