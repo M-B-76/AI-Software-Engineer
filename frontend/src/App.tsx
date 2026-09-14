@@ -118,8 +118,9 @@ export function App() {
 
   useEffect(() => {
     if (!repositoryId) return;
+    if (indexStatus !== "queued" && indexStatus !== "indexing") return;
+
     let active = true;
-    let interval: number | undefined;
     const poll = async () => {
       try {
         const status = await getIndexStatus(apiBaseUrl, repositoryId);
@@ -133,20 +134,17 @@ export function App() {
           ),
         );
         if (status.error) setError(status.error);
-        if (status.status === "ready" || status.status === "failed" || status.status === "registered") {
-          if (interval !== undefined) window.clearInterval(interval);
-        }
       } catch {
         if (active) setIndexStatus("registered");
       }
     };
     void poll();
-    interval = window.setInterval(() => void poll(), 1500);
+    const interval = window.setInterval(() => void poll(), 1500);
     return () => {
       active = false;
-      if (interval !== undefined) window.clearInterval(interval);
+      window.clearInterval(interval);
     };
-  }, [repositoryId]);
+  }, [repositoryId, indexStatus]);
 
   return (
     <main className="shell">
