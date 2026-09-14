@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from ai_software_engineer.api.repositories import router as repositories_router
@@ -15,6 +16,12 @@ app = FastAPI(
     title="AI Software Engineer API",
     version="0.1.0",
     description="Public API boundary for repository intelligence and AI workflows.",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 app.include_router(repositories_router)
 app.include_router(create_retrieval_router(repository_service))
