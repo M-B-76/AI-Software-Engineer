@@ -1,6 +1,9 @@
 from uuid import UUID
 
-from ai_software_engineer.repositories.snapshot import RepositorySnapshot
+from ai_software_engineer.repositories.snapshot import (
+    RepositoryIngestion,
+    RepositorySnapshot,
+)
 from pathlib import Path
 
 from .worker import IndexingError, RepositoryIndexer
@@ -31,6 +34,13 @@ class RepositoryService:
                 self._index_refs[repository.id] = ref
             if error is not None:
                 self._index_errors[repository.id] = error
+            if repository.status is RepositoryStatus.READY:
+                clone_root = storage_root / str(repository.id)
+                if clone_root.is_dir():
+                    self._snapshots[repository.id] = RepositoryIngestion().ingest(
+                        str(repository.id),
+                        clone_root,
+                    )
 
     def create(self, request: RepositoryCreate) -> Repository:
         repository = Repository(
