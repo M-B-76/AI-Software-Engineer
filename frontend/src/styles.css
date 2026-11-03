@@ -72,6 +72,19 @@ input:focus { border-color: #6d83a6; box-shadow: 0 0 0 3px #6d83a622; }
 .empty-icon { color: #8ed6bd; font-size: 34px; }
 .empty-state h3 { margin: 16px 0 8px; }
 .empty-state p { color: #718198; margin-bottom: 0; }
+.chat { margin-bottom: 28px; border: 1px solid #263244; border-radius: 9px; background: #101722; padding: 24px; }
+.chat-messages { display: grid; gap: 12px; max-height: 360px; margin-bottom: 16px; overflow-y: auto; }
+.chat-bubble { border: 1px solid #202938; border-radius: 8px; padding: 10px 14px; background: #0c121c; }
+.chat-bubble.user { border-color: #2d394c; background: #111824; }
+.chat-bubble p { margin: 4px 0 0; color: #dce5f2; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+.chat-role { color: #8191aa; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.chat-citations { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chat-citations button { border: 1px solid #2a3547; border-radius: 4px; padding: 3px 8px; color: #8ed6bd; background: transparent; cursor: pointer; font-size: 11px; }
+.chat-citations button:hover { border-color: #54708f; background: #1a293b; }
+.chat-form { display: flex; gap: 10px; }
+.chat-form button { border: 0; border-radius: 7px; padding: 0 24px; color: #081018; background: #8ed6bd; cursor: pointer; font-weight: 700; }
+.chat-form button:disabled { cursor: not-allowed; opacity: .55; }
+.chat-input { font-size: 14px; }
 .evidence-card { margin-top: 16px; overflow: hidden; border: 1px solid #263244; border-radius: 9px; background: #101722; }
 .evidence-selectable { cursor: pointer; }
 .evidence-selectable:hover { border-color: #54708f; }

@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import {
+  askRepository,
+  Citation,
   Evidence,
   createRepository,
   deleteRepository,
@@ -17,6 +19,10 @@ import {
 import { ancestorDirectoryPaths, buildFileTree, collectDirectoryPaths, FileTree } from "./FileTree";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+
+type ChatMessage =
+  | { role: "user"; text: string }
+  | { role: "assistant"; text: string; citations: Citation[] };
 
 export function App() {
   const [repositoryId, setRepositoryId] = useState("");
@@ -35,6 +41,9 @@ export function App() {
   const [selectedFile, setSelectedFile] = useState<FileContent | null>(null);
   const [highlightedLines, setHighlightedLines] = useState<[number, number] | null>(null);
   const [expandedDirs, setExpandedDirs] = useState<Set<string>>(new Set());
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [isAsking, setIsAsking] = useState(false);
 
   const fileTree = useMemo(() => buildFileTree(files), [files]);
 
@@ -121,6 +130,7 @@ export function App() {
       if (repositoryId === repository.id) {
         setRepositoryId("");
         setEvidence([]);
+        setChatMessages([]);
         setIndexStatus("registered");
       }
     } catch (requestError) {
@@ -194,19 +204,48 @@ export function App() {
       });
   }, [repositoryId, indexStatus]);
 
-  async function openEvidence(item: Evidence) {
+  async function openSourceAt(path: string, startLine: number, endLine: number) {
     setError(null);
     try {
-      setSelectedFile(await readFile(apiBaseUrl, repositoryId, item.path));
-      setHighlightedLines([item.start_line, item.end_line]);
+      setSelectedFile(await readFile(apiBaseUrl, repositoryId, path));
+      setHighlightedLines([startLine, endLine]);
       setExpandedDirs((current) => {
         const next = new Set(current);
-        for (const ancestor of ancestorDirectoryPaths(item.path)) next.add(ancestor);
+        for (const ancestor of ancestorDirectoryPaths(path)) next.add(ancestor);
         return next;
       });
       document.querySelector(".source-viewer")?.scrollIntoView({ behavior: "smooth", block: "center" });
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Could not open evidence file");
+      setError(requestError instanceof Error ? requestError.message : "Could not open source file");
+    }
+  }
+
+  function openEvidence(item: Evidence) {
+    return openSourceAt(item.path, item.start_line, item.end_line);
+  }
+
+  function openCitation(citation: Citation) {
+    return openSourceAt(citation.path, citation.start_line, citation.end_line);
+  }
+
+  async function submitChat(event: FormEvent) {
+    event.preventDefault();
+    const message = chatInput.trim();
+    if (!message || !repositoryId.trim()) return;
+    setError(null);
+    setChatMessages((current) => [...current, { role: "user", text: message }]);
+    setChatInput("");
+    setIsAsking(true);
+    try {
+      const response = await askRepository(apiBaseUrl, repositoryId.trim(), message);
+      setChatMessages((current) => [
+        ...current,
+        { role: "assistant", text: response.answer, citations: response.citations },
+      ]);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not get an answer");
+    } finally {
+      setIsAsking(false);
     }
   }
 
@@ -257,6 +296,7 @@ export function App() {
                   onClick={() => {
                     setRepositoryId(repository.id);
                     setIndexStatus(repository.status);
+                    setChatMessages([]);
                   }}
                   type="button"
                 >
@@ -363,6 +403,53 @@ export function App() {
               </article>
             ))}
           </div>
+
+          {indexStatus === "ready" && (
+            <section className="chat">
+              <div className="intro">
+                <p className="eyebrow">CONVERSATIONAL ANSWERS</p>
+                <h2>Ask a question</h2>
+                <p>Get a grounded answer from the configured LLM, with citations back into the source.</p>
+              </div>
+              <div className="chat-messages">
+                {chatMessages.length === 0 && (
+                  <p className="muted">No messages yet. Ask something about the indexed repository.</p>
+                )}
+                {chatMessages.map((message, index) => (
+                  <div className={`chat-bubble ${message.role}`} key={index}>
+                    <span className="chat-role">{message.role === "user" ? "You" : "Assistant"}</span>
+                    <p>{message.text}</p>
+                    {message.role === "assistant" && message.citations.length > 0 && (
+                      <div className="chat-citations">
+                        {message.citations.map((citation, citationIndex) => (
+                          <button
+                            type="button"
+                            key={`${citation.path}:${citation.start_line}:${citationIndex}`}
+                            onClick={() => void openCitation(citation)}
+                          >
+                            [{citationIndex + 1}] {citation.path}:{citation.start_line}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {isAsking && <p className="muted">Thinking...</p>}
+              </div>
+              <form className="chat-form" onSubmit={submitChat}>
+                <input
+                  className="chat-input"
+                  value={chatInput}
+                  onChange={(event) => setChatInput(event.target.value)}
+                  placeholder="e.g. How does repository indexing work?"
+                  required
+                />
+                <button type="submit" disabled={isAsking || !chatInput.trim()}>
+                  {isAsking ? "Thinking..." : "Ask"}
+                </button>
+              </form>
+            </section>
+          )}
 
           {indexStatus === "ready" && (
             <section className="explorer">

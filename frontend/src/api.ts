@@ -43,6 +43,20 @@ export type FileContent = {
   language: string | null;
 };
 
+export type Citation = {
+  path: string;
+  symbol: string | null;
+  start_line: number;
+  end_line: number;
+};
+
+export type ChatResponse = {
+  repository_id: string;
+  message: string;
+  answer: string;
+  citations: Citation[];
+};
+
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, options);
   if (!response.ok) {
@@ -117,6 +131,21 @@ export function readFile(
       .split("/")
       .map(encodeURIComponent)
       .join("/")}`,
+  );
+}
+
+export function askRepository(
+  apiBaseUrl: string,
+  repositoryId: string,
+  message: string,
+): Promise<ChatResponse> {
+  return requestJson<ChatResponse>(
+    `${apiBaseUrl}/repositories/${repositoryId}/ask`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message }),
+    },
   );
 }
 
