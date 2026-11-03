@@ -5,6 +5,7 @@ import pytest
 from ai_software_engineer.orchestration.orchestrator import (
     InferenceRequiredError,
     PreInferenceOrchestrator,
+    PreparedInference,
 )
 from ai_software_engineer.orchestration.planner import (
     DeterministicPlanner,
@@ -51,7 +52,7 @@ def test_inference_stops_at_explicit_model_boundary(tmp_path: Path) -> None:
         snapshot,
     )
 
-    with pytest.raises(InferenceRequiredError, match="Azure/LLM"):
+    with pytest.raises(InferenceRequiredError, match="inference provider is configured"):
         PreInferenceOrchestrator().infer(prepared)
 
 
@@ -60,3 +61,48 @@ def test_verifier_rejects_missing_evidence() -> None:
 
     assert result.passes is False
     assert result.reasons == ("No tool results were produced",)
+
+
+def test_infer_returns_insufficient_evidence_answer_without_calling_provider() -> None:
+    class FailingProvider:
+        def generate(self, system_prompt: str, user_prompt: str) -> str:
+            raise AssertionError("Provider must not be called without grounded evidence")
+
+    orchestrator = PreInferenceOrchestrator(inference_provider=FailingProvider())
+    prepared = PreparedInference(
+        plan=DeterministicPlanner().plan(UserRequest("anything")),
+        tool_results=(),
+        verification=EvidenceVerifier().verify(()),
+    )
+
+    answer = orchestrator.infer(prepared)
+
+    assert answer.citations == ()
+    assert "enough grounded evidence" in answer.text
+
+
+def test_infer_generates_grounded_answer_with_citations(tmp_path: Path) -> None:
+    (tmp_path / "service.py").write_text(
+        "class Service:\n    def run(self):\n        return True\n",
+        encoding="utf-8",
+    )
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+
+    class StubProvider:
+        def __init__(self) -> None:
+            self.prompts: list[tuple[str, str]] = []
+
+        def generate(self, system_prompt: str, user_prompt: str) -> str:
+            self.prompts.append((system_prompt, user_prompt))
+            return "The Service.run method returns True [1]."
+
+    provider = StubProvider()
+    orchestrator = PreInferenceOrchestrator(inference_provider=provider)
+    prepared = orchestrator.prepare(UserRequest("Find the Service run method"), snapshot)
+
+    answer = orchestrator.infer(prepared)
+
+    assert answer.text == "The Service.run method returns True [1]."
+    assert answer.citations
+    assert provider.prompts
+    assert "Find the Service run method" in provider.prompts[0][1]
