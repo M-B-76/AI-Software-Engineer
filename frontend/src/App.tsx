@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import {
   Evidence,
@@ -14,6 +14,7 @@ import {
   FileContent,
   FileEntry,
 } from "./api";
+import { ancestorDirectoryPaths, buildFileTree, collectDirectoryPaths, FileTree } from "./FileTree";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 
@@ -33,6 +34,29 @@ export function App() {
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [selectedFile, setSelectedFile] = useState<FileContent | null>(null);
   const [highlightedLines, setHighlightedLines] = useState<[number, number] | null>(null);
+  const [expandedDirs, setExpandedDirs] = useState<Set<string>>(new Set());
+
+  const fileTree = useMemo(() => buildFileTree(files), [files]);
+
+  function toggleDir(path: string) {
+    setExpandedDirs((current) => {
+      const next = new Set(current);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      return next;
+    });
+  }
+
+  function openFile(file: FileEntry) {
+    void readFile(apiBaseUrl, repositoryId, file.path)
+      .then((content) => {
+        setSelectedFile(content);
+        setHighlightedLines(null);
+      })
+      .catch((requestError) =>
+        setError(requestError instanceof Error ? requestError.message : "Could not read file"),
+      );
+  }
 
   async function loadRepositories() {
     try {
@@ -161,7 +185,10 @@ export function App() {
       return;
     }
     void listFiles(apiBaseUrl, repositoryId)
-      .then(setFiles)
+      .then((entries) => {
+        setFiles(entries);
+        setExpandedDirs(new Set(collectDirectoryPaths(buildFileTree(entries))));
+      })
       .catch((requestError) => {
         setError(requestError instanceof Error ? requestError.message : "Could not load files");
       });
@@ -172,6 +199,11 @@ export function App() {
     try {
       setSelectedFile(await readFile(apiBaseUrl, repositoryId, item.path));
       setHighlightedLines([item.start_line, item.end_line]);
+      setExpandedDirs((current) => {
+        const next = new Set(current);
+        for (const ancestor of ancestorDirectoryPaths(item.path)) next.add(ancestor);
+        return next;
+      });
       document.querySelector(".source-viewer")?.scrollIntoView({ behavior: "smooth", block: "center" });
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Could not open evidence file");
@@ -343,22 +375,13 @@ export function App() {
               </div>
               <div className="explorer-grid">
                 <div className="file-list">
-                  {files.map((file) => (
-                    <button
-                      className={selectedFile?.path === file.path ? "file selected" : "file"}
-                      key={file.path}
-                      type="button"
-                      onClick={() =>
-                        void readFile(apiBaseUrl, repositoryId, file.path)
-                          .then(setSelectedFile)
-                          .catch((requestError) =>
-                            setError(requestError instanceof Error ? requestError.message : "Could not read file"),
-                          )
-                      }
-                    >
-                      {file.path}
-                    </button>
-                  ))}
+                  <FileTree
+                    nodes={fileTree}
+                    selectedPath={selectedFile?.path ?? null}
+                    expandedDirs={expandedDirs}
+                    onToggleDir={toggleDir}
+                    onSelectFile={openFile}
+                  />
                 </div>
                 <pre className="source-viewer">
                   {selectedFile ? selectedFile.content.split("\n").map((line, index) => {

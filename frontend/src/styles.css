@@ -56,8 +56,12 @@ input:focus { border-color: #6d83a6; box-shadow: 0 0 0 3px #6d83a622; }
 .explorer-header h3 { margin: 0; color: #dce5f2; font-size: 14px; }
 .explorer-grid { display: grid; grid-template-columns: minmax(180px, 0.35fr) minmax(0, 1fr); min-height: 280px; }
 .file-list { overflow-y: auto; max-height: 400px; padding: 8px 8px 24px; border-right: 1px solid #202938; }
-.file { display: block; width: 100%; overflow: hidden; border: 0; border-radius: 5px; padding: 8px 10px; color: #9eacc0; background: transparent; cursor: pointer; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-.file:hover, .file.selected { color: #dce5f2; background: #1a293b; }
+.tree-row { display: block; width: 100%; overflow: hidden; border: 0; border-radius: 5px; padding: 7px 10px; color: #9eacc0; background: transparent; cursor: pointer; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.tree-row:hover { color: #dce5f2; background: #1a293b; }
+.tree-file.selected { color: #dce5f2; background: #1a293b; }
+.tree-dir { color: #8191aa; font-weight: 600; }
+.tree-chevron { display: inline-block; width: 12px; margin-right: 4px; color: #63748b; transition: transform .12s ease; }
+.tree-chevron.expanded { transform: rotate(90deg); }
 .source-viewer { min-height: 280px; border-top: 0; white-space: pre; }
 .source-line { display: block; min-height: 1.65em; }
 .source-line.highlighted { color: #f1f7ff; background: #263d51; }
