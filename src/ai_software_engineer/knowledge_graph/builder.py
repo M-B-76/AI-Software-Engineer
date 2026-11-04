@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from ai_software_engineer.repositories.parser import ParsedFile, SymbolKind
+from ai_software_engineer.repositories.parser import ParsedFile
 
 from .model import Entity, EntityKind, KnowledgeGraph, Relationship, RelationshipKind
 

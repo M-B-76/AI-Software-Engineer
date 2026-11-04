@@ -1,5 +1,4 @@
 from pathlib import Path
-from uuid import UUID
 
 from fastapi.testclient import TestClient
 
@@ -7,7 +6,6 @@ from ai_software_engineer.api.app import app
 from ai_software_engineer.api.repositories import repository_service
 from ai_software_engineer.repositories.models import RepositoryCreate
 from ai_software_engineer.repositories.snapshot import RepositoryIngestion
-
 
 client = TestClient(app)
 

@@ -2,10 +2,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from ai_software_engineer.api.repositories import router as repositories_router
-from ai_software_engineer.api.repositories import repository_service
 from ai_software_engineer.api.chat import create_chat_router
 from ai_software_engineer.api.explorer import create_explorer_router
+from ai_software_engineer.api.repositories import repository_service
+from ai_software_engineer.api.repositories import router as repositories_router
 from ai_software_engineer.api.retrieval import create_retrieval_router
 
 

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Protocol
 
-from .chunks import ChunkMetadata, SourceChunk
+from .chunks import SourceChunk
 from .embeddings import EmbeddingProvider
 
 

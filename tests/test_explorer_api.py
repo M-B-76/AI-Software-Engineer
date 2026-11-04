@@ -7,7 +7,6 @@ from ai_software_engineer.api.repositories import repository_service
 from ai_software_engineer.repositories.models import RepositoryCreate
 from ai_software_engineer.repositories.snapshot import RepositoryIngestion
 
-
 client = TestClient(app)
 
 

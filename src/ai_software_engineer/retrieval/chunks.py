@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from ai_software_engineer.repositories.ingestion import FileKind, ScanResult
-from ai_software_engineer.repositories.parser import ParsedFile, Symbol
+from ai_software_engineer.repositories.ingestion import FileKind
+from ai_software_engineer.repositories.parser import ParsedFile
 from ai_software_engineer.repositories.snapshot import RepositorySnapshot
 
 

@@ -1,18 +1,17 @@
-from uuid import UUID, uuid4
 import shutil
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from threading import Lock
+from uuid import UUID, uuid4
 
 from ai_software_engineer.repositories.snapshot import (
     RepositoryIngestion,
     RepositorySnapshot,
 )
-from pathlib import Path
-
-from .worker import IndexingError, RepositoryIndexer
-from .store import RepositoryStore
 
 from .models import IndexStatus, Repository, RepositoryCreate, RepositoryStatus
+from .store import RepositoryStore
+from .worker import IndexingError, RepositoryIndexer
 
 
 class RepositoryNotFoundError(LookupError):

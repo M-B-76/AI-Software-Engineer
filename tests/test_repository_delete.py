@@ -6,7 +6,6 @@ from ai_software_engineer.api.app import app
 from ai_software_engineer.api.repositories import repository_service
 from ai_software_engineer.repositories.models import RepositoryCreate
 
-
 client = TestClient(app)
 
 

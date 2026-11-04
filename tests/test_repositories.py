@@ -2,7 +2,6 @@ from fastapi.testclient import TestClient
 
 from ai_software_engineer.api.app import app
 
-
 client = TestClient(app)
 
 
