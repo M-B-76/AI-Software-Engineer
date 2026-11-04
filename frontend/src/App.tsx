@@ -10,11 +10,13 @@ import {
   indexRepository,
   listFiles,
   listRepositories,
+  listSymbols,
   queryRepository,
   readFile,
   Repository,
   FileContent,
   FileEntry,
+  SymbolEntry,
 } from "./api";
 import {
   ancestorDirectoryPaths,
@@ -59,6 +61,8 @@ export function App() {
   const [isAsking, setIsAsking] = useState(false);
   const [fileFilter, setFileFilter] = useState("");
   const [pendingLargeFile, setPendingLargeFile] = useState<FileEntry | null>(null);
+  const [symbols, setSymbols] = useState<SymbolEntry[]>([]);
+  const [explorerView, setExplorerView] = useState<"tree" | "symbols">("tree");
 
   const fileTree = useMemo(() => buildFileTree(files), [files]);
   const visibleTree = useMemo(
@@ -69,6 +73,15 @@ export function App() {
     () => (fileFilter.trim() ? new Set(collectDirectoryPaths(visibleTree)) : expandedDirs),
     [fileFilter, visibleTree, expandedDirs],
   );
+  const visibleSymbols = useMemo(() => {
+    const query = fileFilter.trim().toLowerCase();
+    if (!query) return symbols;
+    return symbols.filter(
+      (symbol) =>
+        symbol.qualified_name.toLowerCase().includes(query) ||
+        symbol.path.toLowerCase().includes(query),
+    );
+  }, [symbols, fileFilter]);
 
   function toggleDir(path: string) {
     setExpandedDirs((current) => {
@@ -234,6 +247,7 @@ export function App() {
   useEffect(() => {
     if (!repositoryId || indexStatus !== "ready") {
       setFiles([]);
+      setSymbols([]);
       setSelectedFile(null);
       setHighlightedLines(null);
       return;
@@ -245,6 +259,11 @@ export function App() {
       })
       .catch((requestError) => {
         setError(requestError instanceof Error ? requestError.message : "Could not load files");
+      });
+    void listSymbols(apiBaseUrl, repositoryId)
+      .then(setSymbols)
+      .catch((requestError) => {
+        setError(requestError instanceof Error ? requestError.message : "Could not load symbols");
       });
   }, [repositoryId, indexStatus]);
 
@@ -503,26 +522,64 @@ export function App() {
                   <p className="section-label">Repository explorer</p>
                   <h3>{selectedFile?.path ?? "Select a file"}</h3>
                 </div>
-                <span className="muted">{files.length} files indexed</span>
+                <span className="muted">{files.length} files · {symbols.length} symbols</span>
               </div>
               <div className="explorer-grid">
                 <div className="file-list-panel">
+                  <div className="explorer-tabs">
+                    <button
+                      type="button"
+                      className={explorerView === "tree" ? "active" : ""}
+                      onClick={() => setExplorerView("tree")}
+                    >
+                      Files
+                    </button>
+                    <button
+                      type="button"
+                      className={explorerView === "symbols" ? "active" : ""}
+                      onClick={() => setExplorerView("symbols")}
+                    >
+                      Symbols
+                    </button>
+                  </div>
                   <input
                     className="file-search"
                     value={fileFilter}
                     onChange={(event) => setFileFilter(event.target.value)}
-                    placeholder="Filter files..."
+                    placeholder={explorerView === "tree" ? "Filter files..." : "Filter symbols..."}
                   />
                   <div className="file-list">
-                    <FileTree
-                      nodes={visibleTree}
-                      selectedPath={selectedFile?.path ?? null}
-                      expandedDirs={visibleExpandedDirs}
-                      onToggleDir={toggleDir}
-                      onSelectFile={openFile}
-                    />
-                    {fileFilter.trim() && visibleTree.length === 0 && (
-                      <p className="muted file-search-empty">No files match "{fileFilter.trim()}".</p>
+                    {explorerView === "tree" ? (
+                      <>
+                        <FileTree
+                          nodes={visibleTree}
+                          selectedPath={selectedFile?.path ?? null}
+                          expandedDirs={visibleExpandedDirs}
+                          onToggleDir={toggleDir}
+                          onSelectFile={openFile}
+                        />
+                        {fileFilter.trim() && visibleTree.length === 0 && (
+                          <p className="muted file-search-empty">No files match "{fileFilter.trim()}".</p>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {visibleSymbols.map((symbol) => (
+                          <button
+                            type="button"
+                            className="tree-row tree-file"
+                            key={`${symbol.path}:${symbol.qualified_name}:${symbol.line}`}
+                            title={symbol.path}
+                            onClick={() => void openSourceAt(symbol.path, symbol.line, symbol.end_line)}
+                          >
+                            <span className="symbol-kind">{symbol.kind}</span>
+                            {symbol.qualified_name}
+                          </button>
+                        ))}
+                        {visibleSymbols.length === 0 && (
+                          <p className="muted file-search-empty">No symbols match.</p>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>

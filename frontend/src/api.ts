@@ -50,6 +50,15 @@ export type Citation = {
   end_line: number;
 };
 
+export type SymbolEntry = {
+  path: string;
+  name: string;
+  qualified_name: string;
+  kind: string;
+  line: number;
+  end_line: number;
+};
+
 export type ChatResponse = {
   repository_id: string;
   message: string;
@@ -132,6 +141,10 @@ export function readFile(
       .map(encodeURIComponent)
       .join("/")}`,
   );
+}
+
+export function listSymbols(apiBaseUrl: string, repositoryId: string): Promise<SymbolEntry[]> {
+  return requestJson<SymbolEntry[]>(`${apiBaseUrl}/repositories/${repositoryId}/symbols`);
 }
 
 export function askRepository(
