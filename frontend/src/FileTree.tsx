@@ -43,6 +43,27 @@ function sortTree(nodes: TreeNode[]): void {
   }
 }
 
+export function filterFileTree(nodes: TreeNode[], query: string): TreeNode[] {
+  const lowered = query.toLowerCase();
+  const filtered: TreeNode[] = [];
+
+  for (const node of nodes) {
+    if (node.type === "file") {
+      if (node.path.toLowerCase().includes(lowered)) filtered.push(node);
+      continue;
+    }
+
+    const matchingChildren = filterFileTree(node.children, query);
+    if (matchingChildren.length > 0) {
+      filtered.push({ ...node, children: matchingChildren });
+    } else if (node.path.toLowerCase().includes(lowered)) {
+      filtered.push(node);
+    }
+  }
+
+  return filtered;
+}
+
 export function collectDirectoryPaths(nodes: TreeNode[]): string[] {
   const paths: string[] = [];
   for (const node of nodes) {

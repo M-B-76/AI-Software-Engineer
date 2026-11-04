@@ -16,13 +16,26 @@ import {
   FileContent,
   FileEntry,
 } from "./api";
-import { ancestorDirectoryPaths, buildFileTree, collectDirectoryPaths, FileTree } from "./FileTree";
+import {
+  ancestorDirectoryPaths,
+  buildFileTree,
+  collectDirectoryPaths,
+  filterFileTree,
+  FileTree,
+} from "./FileTree";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+const LARGE_FILE_BYTES = 512 * 1024;
 
 type ChatMessage =
   | { role: "user"; text: string }
   | { role: "assistant"; text: string; citations: Citation[] };
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export function App() {
   const [repositoryId, setRepositoryId] = useState("");
@@ -44,8 +57,18 @@ export function App() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [isAsking, setIsAsking] = useState(false);
+  const [fileFilter, setFileFilter] = useState("");
+  const [pendingLargeFile, setPendingLargeFile] = useState<FileEntry | null>(null);
 
   const fileTree = useMemo(() => buildFileTree(files), [files]);
+  const visibleTree = useMemo(
+    () => (fileFilter.trim() ? filterFileTree(fileTree, fileFilter.trim()) : fileTree),
+    [fileTree, fileFilter],
+  );
+  const visibleExpandedDirs = useMemo(
+    () => (fileFilter.trim() ? new Set(collectDirectoryPaths(visibleTree)) : expandedDirs),
+    [fileFilter, visibleTree, expandedDirs],
+  );
 
   function toggleDir(path: string) {
     setExpandedDirs((current) => {
@@ -57,6 +80,27 @@ export function App() {
   }
 
   function openFile(file: FileEntry) {
+    if (file.size > LARGE_FILE_BYTES) {
+      setPendingLargeFile(file);
+      setSelectedFile(null);
+      setHighlightedLines(null);
+      return;
+    }
+    setPendingLargeFile(null);
+    void readFile(apiBaseUrl, repositoryId, file.path)
+      .then((content) => {
+        setSelectedFile(content);
+        setHighlightedLines(null);
+      })
+      .catch((requestError) =>
+        setError(requestError instanceof Error ? requestError.message : "Could not read file"),
+      );
+  }
+
+  function loadPendingFileAnyway() {
+    if (!pendingLargeFile) return;
+    const file = pendingLargeFile;
+    setPendingLargeFile(null);
     void readFile(apiBaseUrl, repositoryId, file.path)
       .then((content) => {
         setSelectedFile(content);
@@ -206,6 +250,7 @@ export function App() {
 
   async function openSourceAt(path: string, startLine: number, endLine: number) {
     setError(null);
+    setPendingLargeFile(null);
     try {
       setSelectedFile(await readFile(apiBaseUrl, repositoryId, path));
       setHighlightedLines([startLine, endLine]);
@@ -461,28 +506,51 @@ export function App() {
                 <span className="muted">{files.length} files indexed</span>
               </div>
               <div className="explorer-grid">
-                <div className="file-list">
-                  <FileTree
-                    nodes={fileTree}
-                    selectedPath={selectedFile?.path ?? null}
-                    expandedDirs={expandedDirs}
-                    onToggleDir={toggleDir}
-                    onSelectFile={openFile}
+                <div className="file-list-panel">
+                  <input
+                    className="file-search"
+                    value={fileFilter}
+                    onChange={(event) => setFileFilter(event.target.value)}
+                    placeholder="Filter files..."
                   />
+                  <div className="file-list">
+                    <FileTree
+                      nodes={visibleTree}
+                      selectedPath={selectedFile?.path ?? null}
+                      expandedDirs={visibleExpandedDirs}
+                      onToggleDir={toggleDir}
+                      onSelectFile={openFile}
+                    />
+                    {fileFilter.trim() && visibleTree.length === 0 && (
+                      <p className="muted file-search-empty">No files match "{fileFilter.trim()}".</p>
+                    )}
+                  </div>
                 </div>
-                <pre className="source-viewer">
-                  {selectedFile ? selectedFile.content.split("\n").map((line, index) => {
-                    const lineNumber = index + 1;
-                    const highlighted = highlightedLines
-                      ? lineNumber >= highlightedLines[0] && lineNumber <= highlightedLines[1]
-                      : false;
-                    return (
-                      <span className={highlighted ? "source-line highlighted" : "source-line"} key={lineNumber}>
-                        <span className="line-number">{lineNumber}</span>{line}{"\n"}
-                      </span>
-                    );
-                  }) : <code>Choose a file to inspect its source.</code>}
-                </pre>
+                {pendingLargeFile ? (
+                  <div className="large-file-notice">
+                    <p>
+                      <strong>{pendingLargeFile.path}</strong> is {formatBytes(pendingLargeFile.size)} and
+                      is not previewed automatically.
+                    </p>
+                    <button type="button" onClick={loadPendingFileAnyway}>
+                      Load anyway
+                    </button>
+                  </div>
+                ) : (
+                  <pre className="source-viewer">
+                    {selectedFile ? selectedFile.content.split("\n").map((line, index) => {
+                      const lineNumber = index + 1;
+                      const highlighted = highlightedLines
+                        ? lineNumber >= highlightedLines[0] && lineNumber <= highlightedLines[1]
+                        : false;
+                      return (
+                        <span className={highlighted ? "source-line highlighted" : "source-line"} key={lineNumber}>
+                          <span className="line-number">{lineNumber}</span>{line}{"\n"}
+                        </span>
+                      );
+                    }) : <code>Choose a file to inspect its source.</code>}
+                  </pre>
+                )}
               </div>
             </section>
           )}
