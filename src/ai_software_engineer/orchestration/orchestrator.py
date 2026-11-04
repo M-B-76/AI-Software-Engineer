@@ -55,9 +55,7 @@ class PreInferenceOrchestrator:
         plan = self._planner.plan(request)
         executor = RetrievalToolExecutor(snapshot)
         results = tuple(
-            executor.execute(step.tool, request.text)
-            for step in plan.steps
-            if step.tool.value == "repository_search"
+            executor.execute(step.tool, request.text) for step in plan.steps
         )
         verification = self._verifier.verify(results)
         return PreparedInference(plan, results, verification)

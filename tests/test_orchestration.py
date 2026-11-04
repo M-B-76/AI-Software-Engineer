@@ -28,6 +28,12 @@ def test_planner_selects_retrieval_tools_from_request() -> None:
     ]
 
 
+def test_planner_adds_file_inspection_for_a_named_file() -> None:
+    plan = DeterministicPlanner().plan(UserRequest("What does service.py do?"))
+
+    assert ToolKind.FILE_INSPECTION in [step.tool for step in plan.steps]
+
+
 def test_orchestrator_prepares_verified_inference_input(tmp_path: Path) -> None:
     (tmp_path / "service.py").write_text(
         "class Service:\n    def run(self):\n        return True\n",
@@ -42,6 +48,30 @@ def test_orchestrator_prepares_verified_inference_input(tmp_path: Path) -> None:
 
     assert prepared.verification.passes is True
     assert prepared.tool_results[0].evidence
+
+
+def test_orchestrator_executes_every_planned_tool(tmp_path: Path) -> None:
+    (tmp_path / "service.py").write_text(
+        "from pathlib import Path\n\n\nclass Service:\n    def run(self):\n        return Path('.')\n",
+        encoding="utf-8",
+    )
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+
+    prepared = PreInferenceOrchestrator().prepare(
+        UserRequest("Analyze the dependency impact of the Service class on pathlib"),
+        snapshot,
+    )
+
+    assert [result.tool for result in prepared.tool_results] == [
+        ToolKind.REPOSITORY_SEARCH,
+        ToolKind.SYMBOL_LOOKUP,
+        ToolKind.KNOWLEDGE_GRAPH_QUERY,
+    ]
+    assert any(result.tool is ToolKind.SYMBOL_LOOKUP and result.evidence for result in prepared.tool_results)
+    assert any(
+        result.tool is ToolKind.KNOWLEDGE_GRAPH_QUERY and result.evidence
+        for result in prepared.tool_results
+    )
 
 
 def test_inference_stops_at_explicit_model_boundary(tmp_path: Path) -> None:
