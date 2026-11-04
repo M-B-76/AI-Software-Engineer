@@ -16,7 +16,7 @@ def test_delete_repository_removes_metadata_and_clone(tmp_path: Path) -> None:
             source_url="https://github.com/example/delete-example",
         )
     )
-    clone_root = Path(".data/repositories") / str(repository.id)
+    clone_root = repository_service._storage_root / str(repository.id)
     clone_root.mkdir(parents=True, exist_ok=True)
     (clone_root / "marker.txt").write_text("clone", encoding="utf-8")
 

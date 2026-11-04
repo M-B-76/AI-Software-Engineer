@@ -1,4 +1,5 @@
 import logging
+import os
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -16,6 +17,8 @@ from .worker import IndexingError, RepositoryIndexer
 
 logger = logging.getLogger(__name__)
 
+_DATA_ROOT = Path(os.environ.get("AI_SOFTWARE_ENGINEER_DATA_DIR", ".data"))
+
 
 class RepositoryNotFoundError(LookupError):
     """Raised when a repository identifier is not registered."""
@@ -24,8 +27,8 @@ class RepositoryNotFoundError(LookupError):
 class RepositoryService:
     def __init__(
         self,
-        storage_root: Path = Path(".data/repositories"),
-        database_path: Path = Path(".data/repositories.sqlite3"),
+        storage_root: Path = _DATA_ROOT / "repositories",
+        database_path: Path = _DATA_ROOT / "repositories.sqlite3",
     ) -> None:
         self._repositories: dict[UUID, Repository] = {}
         self._index_refs: dict[UUID, str] = {}
