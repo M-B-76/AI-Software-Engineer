@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path, PurePosixPath
 from uuid import UUID
 
@@ -9,6 +10,8 @@ from ai_software_engineer.repositories.service import (
     RepositoryNotFoundError,
     RepositoryService,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class FileEntry(BaseModel):
@@ -55,11 +58,17 @@ def create_explorer_router(repository_service: RepositoryService) -> APIRouter:
     def safe_path(snapshot_root: Path, requested_path: str) -> Path:
         relative = PurePosixPath(requested_path)
         if relative.is_absolute() or ".." in relative.parts:
+            logger.warning(
+                "rejected path traversal attempt", extra={"requested_path": requested_path}
+            )
             raise HTTPException(status_code=400, detail="Invalid file path")
         candidate = (snapshot_root / Path(*relative.parts)).resolve()
         try:
             candidate.relative_to(snapshot_root.resolve())
         except ValueError as error:
+            logger.warning(
+                "rejected path traversal attempt", extra={"requested_path": requested_path}
+            )
             raise HTTPException(status_code=400, detail="Invalid file path") from error
         return candidate
 

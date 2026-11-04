@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
@@ -16,6 +17,8 @@ from ai_software_engineer.repositories.service import (
     RepositoryNotFoundError,
     RepositoryService,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class ChatRequest(BaseModel):
@@ -49,12 +52,20 @@ def create_chat_router(repository_service: RepositoryService) -> APIRouter:
                 status_code=404, detail="Repository snapshot not found"
             ) from error
 
+        logger.info("chat question received", extra={"repository_id": str(repository_id)})
         prepared = orchestrator.prepare(UserRequest(request.message), snapshot)
         try:
             answer = orchestrator.infer(prepared)
         except InferenceRequiredError as error:
+            logger.warning(
+                "inference provider not configured", extra={"repository_id": str(repository_id)}
+            )
             raise HTTPException(status_code=503, detail=str(error)) from error
         except InferenceProviderError as error:
+            logger.error(
+                "inference provider failed",
+                extra={"repository_id": str(repository_id), "error": str(error)},
+            )
             raise HTTPException(status_code=502, detail=str(error)) from error
 
         return ChatResponse(

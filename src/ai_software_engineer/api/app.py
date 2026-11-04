@@ -7,6 +7,9 @@ from ai_software_engineer.api.explorer import create_explorer_router
 from ai_software_engineer.api.repositories import repository_service
 from ai_software_engineer.api.repositories import router as repositories_router
 from ai_software_engineer.api.retrieval import create_retrieval_router
+from ai_software_engineer.logging_config import configure_logging
+
+configure_logging()
 
 
 class HealthResponse(BaseModel):

@@ -1,3 +1,4 @@
+import logging
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -12,6 +13,8 @@ from ai_software_engineer.repositories.snapshot import (
 from .models import IndexStatus, Repository, RepositoryCreate, RepositoryStatus
 from .store import RepositoryStore
 from .worker import IndexingError, RepositoryIndexer
+
+logger = logging.getLogger(__name__)
 
 
 class RepositoryNotFoundError(LookupError):
@@ -57,6 +60,10 @@ class RepositoryService:
         )
         self._repositories[repository.id] = repository
         self._store.save(repository)
+        logger.info(
+            "repository registered",
+            extra={"repository_id": str(repository.id), "source_url": str(repository.source_url)},
+        )
         return repository
 
     def get(self, repository_id: UUID) -> Repository:
@@ -85,6 +92,7 @@ class RepositoryService:
         clone_root = self._storage_root / str(repository_id)
         if clone_root.exists():
             shutil.rmtree(clone_root)
+        logger.info("repository deleted", extra={"repository_id": str(repository_id)})
 
     def start_indexing(self, repository_id: UUID, ref: str) -> IndexStatus:
         repository = self.get(repository_id)
@@ -95,6 +103,10 @@ class RepositoryService:
         self._index_jobs[repository_id] = job_id
         self._index_errors.pop(repository_id, None)
         self._store.save(indexing_repository, ref, job_id=job_id)
+        logger.info(
+            "indexing queued",
+            extra={"repository_id": str(repository_id), "ref": ref, "job_id": str(job_id)},
+        )
         self._executor.submit(self._run_indexing, repository, ref, job_id)
         return IndexStatus(
             repository_id=repository_id,
@@ -117,12 +129,20 @@ class RepositoryService:
                 failed = repository.model_copy(update={"status": RepositoryStatus.FAILED})
                 self._repositories[repository.id] = failed
                 self._store.save(failed, ref, str(error), job_id)
+            logger.warning(
+                "indexing failed",
+                extra={"repository_id": str(repository.id), "job_id": str(job_id), "error": str(error)},
+            )
             return
         with self._lock:
             self._snapshots[repository.id] = snapshot
             ready = repository.model_copy(update={"status": RepositoryStatus.READY})
             self._repositories[repository.id] = ready
             self._store.save(ready, ref, job_id=job_id)
+        logger.info(
+            "indexing completed",
+            extra={"repository_id": str(repository.id), "job_id": str(job_id)},
+        )
 
     def index_status(self, repository_id: UUID) -> IndexStatus:
         repository = self.get(repository_id)
