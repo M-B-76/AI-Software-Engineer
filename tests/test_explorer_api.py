@@ -12,9 +12,11 @@ client = TestClient(app)
 
 def test_explorer_lists_files_symbols_and_dependencies(tmp_path: Path) -> None:
     (tmp_path / "service.py").write_text(
-        "from pathlib import Path\n\nclass Service:\n    def run(self):\n        return Path('.')\n",
+        "from pathlib import Path\nfrom .helpers import helper\n\n"
+        "class Service:\n    def run(self):\n        return Path('.')\n",
         encoding="utf-8",
     )
+    (tmp_path / "helpers.py").write_text("def helper():\n    return 1\n", encoding="utf-8")
     repository = repository_service.create(
         RepositoryCreate(
             name="explorer-example",
@@ -31,10 +33,16 @@ def test_explorer_lists_files_symbols_and_dependencies(tmp_path: Path) -> None:
     dependencies = client.get(f"/repositories/{repository.id}/dependencies")
 
     assert files.status_code == 200
-    assert files.json()[0]["path"] == "service.py"
-    assert symbols.json()[0]["qualified_name"] == "Service"
+    assert {item["path"] for item in files.json()} == {"service.py", "helpers.py"}
+    assert any(item["qualified_name"] == "Service" for item in symbols.json())
     assert any(item["qualified_name"] == "Service.run" for item in symbols.json())
-    assert dependencies.json()[0]["target"] == "pathlib:Path"
+
+    dependency_list = dependencies.json()
+    assert any(item["target"] == "pathlib:Path" and item["resolved_path"] is None for item in dependency_list)
+    assert any(
+        item["target"] == ".helpers:helper" and item["resolved_path"] == "helpers.py"
+        for item in dependency_list
+    )
 
 
 def test_explorer_reads_files_and_rejects_traversal(tmp_path: Path) -> None:

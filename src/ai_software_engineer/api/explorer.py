@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from ai_software_engineer.repositories.dependency_resolution import resolve_dependency_path
 from ai_software_engineer.repositories.service import (
     RepositoryNotFoundError,
     RepositoryService,
@@ -37,6 +38,7 @@ class DependencyResponse(BaseModel):
     target: str
     kind: str
     line: int | None
+    resolved_path: str | None
 
 
 def create_explorer_router(repository_service: RepositoryService) -> APIRouter:
@@ -115,12 +117,18 @@ def create_explorer_router(repository_service: RepositoryService) -> APIRouter:
             parsed.path: {item.name: item.line for item in parsed.imports}
             for parsed in snapshot.parsed_files
         }
+        known_paths = frozenset(file.path for file in snapshot.scan.files)
         return tuple(
             DependencyResponse(
                 source=item.source.as_posix(),
                 target=item.target,
                 kind=item.kind,
                 line=imports_by_path.get(item.source, {}).get(item.target),
+                resolved_path=(
+                    resolved.as_posix()
+                    if (resolved := resolve_dependency_path(item, known_paths)) is not None
+                    else None
+                ),
             )
             for item in snapshot.index.dependencies.all()
         )

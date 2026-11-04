@@ -59,6 +59,14 @@ export type SymbolEntry = {
   end_line: number;
 };
 
+export type DependencyEntry = {
+  source: string;
+  target: string;
+  kind: string;
+  line: number | null;
+  resolved_path: string | null;
+};
+
 export type ChatResponse = {
   repository_id: string;
   message: string;
@@ -145,6 +153,13 @@ export function readFile(
 
 export function listSymbols(apiBaseUrl: string, repositoryId: string): Promise<SymbolEntry[]> {
   return requestJson<SymbolEntry[]>(`${apiBaseUrl}/repositories/${repositoryId}/symbols`);
+}
+
+export function listDependencies(
+  apiBaseUrl: string,
+  repositoryId: string,
+): Promise<DependencyEntry[]> {
+  return requestJson<DependencyEntry[]>(`${apiBaseUrl}/repositories/${repositoryId}/dependencies`);
 }
 
 export function askRepository(

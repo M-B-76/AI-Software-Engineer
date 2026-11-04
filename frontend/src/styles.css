@@ -54,6 +54,12 @@ input:focus { border-color: #6d83a6; box-shadow: 0 0 0 3px #6d83a622; }
 .explorer { margin-bottom: 28px; border: 1px solid #263244; border-radius: 9px; background: #101722; }
 .explorer-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; border-bottom: 1px solid #202938; }
 .explorer-header h3 { margin: 0; color: #dce5f2; font-size: 14px; }
+.dependency-row { display: flex; align-items: baseline; gap: 14px; padding: 12px 18px; border-bottom: 1px solid #202938; }
+.dependency-row .section-label { margin: 0; flex: 0 0 auto; }
+.dependency-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.dependency-badge { border: 1px solid #2a3547; border-radius: 4px; padding: 3px 8px; color: #8191aa; background: transparent; font-size: 11px; }
+.dependency-badge.resolved { color: #8ed6bd; cursor: pointer; }
+.dependency-badge.resolved:hover { border-color: #54708f; background: #1a293b; }
 .explorer-grid { display: grid; grid-template-columns: minmax(180px, 0.35fr) minmax(0, 1fr); min-height: 280px; }
 .file-list-panel { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid #202938; }
 .explorer-tabs { display: flex; gap: 4px; margin: 8px 8px 0; }

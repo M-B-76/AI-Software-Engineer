@@ -3,11 +3,13 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   askRepository,
   Citation,
+  DependencyEntry,
   Evidence,
   createRepository,
   deleteRepository,
   getIndexStatus,
   indexRepository,
+  listDependencies,
   listFiles,
   listRepositories,
   listSymbols,
@@ -62,6 +64,7 @@ export function App() {
   const [fileFilter, setFileFilter] = useState("");
   const [pendingLargeFile, setPendingLargeFile] = useState<FileEntry | null>(null);
   const [symbols, setSymbols] = useState<SymbolEntry[]>([]);
+  const [dependencies, setDependencies] = useState<DependencyEntry[]>([]);
   const [explorerView, setExplorerView] = useState<"tree" | "symbols">("tree");
 
   const fileTree = useMemo(() => buildFileTree(files), [files]);
@@ -82,6 +85,10 @@ export function App() {
         symbol.path.toLowerCase().includes(query),
     );
   }, [symbols, fileFilter]);
+  const selectedFileDependencies = useMemo(
+    () => (selectedFile ? dependencies.filter((dependency) => dependency.source === selectedFile.path) : []),
+    [dependencies, selectedFile],
+  );
 
   function toggleDir(path: string) {
     setExpandedDirs((current) => {
@@ -248,6 +255,7 @@ export function App() {
     if (!repositoryId || indexStatus !== "ready") {
       setFiles([]);
       setSymbols([]);
+      setDependencies([]);
       setSelectedFile(null);
       setHighlightedLines(null);
       return;
@@ -264,6 +272,11 @@ export function App() {
       .then(setSymbols)
       .catch((requestError) => {
         setError(requestError instanceof Error ? requestError.message : "Could not load symbols");
+      });
+    void listDependencies(apiBaseUrl, repositoryId)
+      .then(setDependencies)
+      .catch((requestError) => {
+        setError(requestError instanceof Error ? requestError.message : "Could not load dependencies");
       });
   }, [repositoryId, indexStatus]);
 
@@ -524,6 +537,30 @@ export function App() {
                 </div>
                 <span className="muted">{files.length} files · {symbols.length} symbols</span>
               </div>
+              {selectedFileDependencies.length > 0 && (
+                <div className="dependency-row">
+                  <span className="section-label">Depends on</span>
+                  <div className="dependency-badges">
+                    {selectedFileDependencies.map((dependency, index) =>
+                      dependency.resolved_path ? (
+                        <button
+                          type="button"
+                          className="dependency-badge resolved"
+                          key={`${dependency.target}:${index}`}
+                          title={dependency.target}
+                          onClick={() => void openSourceAt(dependency.resolved_path as string, 1, 1)}
+                        >
+                          {dependency.resolved_path}
+                        </button>
+                      ) : (
+                        <span className="dependency-badge" key={`${dependency.target}:${index}`} title={dependency.target}>
+                          {dependency.target}
+                        </span>
+                      ),
+                    )}
+                  </div>
+                </div>
+              )}
               <div className="explorer-grid">
                 <div className="file-list-panel">
                   <div className="explorer-tabs">
