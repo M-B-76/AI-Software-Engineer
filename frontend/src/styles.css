@@ -79,6 +79,14 @@ input:focus { border-color: #6d83a6; box-shadow: 0 0 0 3px #6d83a622; }
 .tree-chevron { display: inline-block; width: 12px; margin-right: 4px; color: #63748b; transition: transform .12s ease; }
 .tree-chevron.expanded { transform: rotate(90deg); }
 .source-viewer { min-height: 280px; border-top: 0; white-space: pre; }
+.hljs-keyword, .hljs-literal, .hljs-built_in, .hljs-type { color: #8ed6bd; }
+.hljs-string, .hljs-regexp { color: #e3c178; }
+.hljs-comment, .hljs-quote { color: #63748b; font-style: italic; }
+.hljs-number { color: #d6a4e8; }
+.hljs-title, .hljs-title.class_, .hljs-title.function_ { color: #7fb3e0; }
+.hljs-attr, .hljs-property, .hljs-variable, .hljs-params { color: #c4d0e2; }
+.hljs-meta, .hljs-symbol { color: #8191aa; }
+.hljs-punctuation, .hljs-operator { color: #9eacc0; }
 .source-line { display: block; min-height: 1.65em; }
 .source-line.highlighted { color: #f1f7ff; background: #263d51; }
 .line-number { display: inline-block; width: 45px; margin-right: 12px; color: #63748b; user-select: none; text-align: right; }

@@ -27,6 +27,7 @@ import {
   filterFileTree,
   FileTree,
 } from "./FileTree";
+import { highlightLine } from "./highlight";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 const LARGE_FILE_BYTES = 512 * 1024;
@@ -85,6 +86,10 @@ export function App() {
         symbol.path.toLowerCase().includes(query),
     );
   }, [symbols, fileFilter]);
+  const highlightedLinesHtml = useMemo(() => {
+    if (!selectedFile) return [];
+    return selectedFile.content.split("\n").map((line) => highlightLine(line, selectedFile.language));
+  }, [selectedFile]);
   const selectedFileDependencies = useMemo(
     () => (selectedFile ? dependencies.filter((dependency) => dependency.source === selectedFile.path) : []),
     [dependencies, selectedFile],
@@ -632,14 +637,16 @@ export function App() {
                   </div>
                 ) : (
                   <pre className="source-viewer">
-                    {selectedFile ? selectedFile.content.split("\n").map((line, index) => {
+                    {selectedFile ? highlightedLinesHtml.map((html, index) => {
                       const lineNumber = index + 1;
                       const highlighted = highlightedLines
                         ? lineNumber >= highlightedLines[0] && lineNumber <= highlightedLines[1]
                         : false;
                       return (
                         <span className={highlighted ? "source-line highlighted" : "source-line"} key={lineNumber}>
-                          <span className="line-number">{lineNumber}</span>{line}{"\n"}
+                          <span className="line-number">{lineNumber}</span>
+                          <span dangerouslySetInnerHTML={{ __html: html }} />
+                          {"\n"}
                         </span>
                       );
                     }) : <code>Choose a file to inspect its source.</code>}
