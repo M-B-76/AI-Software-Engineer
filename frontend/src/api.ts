@@ -67,6 +67,14 @@ export type DependencyEntry = {
   resolved_path: string | null;
 };
 
+export type RepositoryStats = {
+  file_count: number;
+  symbol_count: number;
+  dependency_count: number;
+  languages: Record<string, number>;
+  parse_failures: { path: string; reason: string }[];
+};
+
 export type ChatResponse = {
   repository_id: string;
   message: string;
@@ -153,6 +161,13 @@ export function readFile(
 
 export function listSymbols(apiBaseUrl: string, repositoryId: string): Promise<SymbolEntry[]> {
   return requestJson<SymbolEntry[]>(`${apiBaseUrl}/repositories/${repositoryId}/symbols`);
+}
+
+export function getRepositoryStats(
+  apiBaseUrl: string,
+  repositoryId: string,
+): Promise<RepositoryStats> {
+  return requestJson<RepositoryStats>(`${apiBaseUrl}/repositories/${repositoryId}/stats`);
 }
 
 export function listDependencies(

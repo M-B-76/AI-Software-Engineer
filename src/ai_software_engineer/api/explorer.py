@@ -44,6 +44,19 @@ class DependencyResponse(BaseModel):
     resolved_path: str | None
 
 
+class ParseFailureResponse(BaseModel):
+    path: str
+    reason: str
+
+
+class RepositoryStatsResponse(BaseModel):
+    file_count: int
+    symbol_count: int
+    dependency_count: int
+    languages: dict[str, int]
+    parse_failures: tuple[ParseFailureResponse, ...]
+
+
 def create_explorer_router(repository_service: RepositoryService) -> APIRouter:
     router = APIRouter(prefix="/repositories", tags=["explorer"])
 
@@ -140,6 +153,20 @@ def create_explorer_router(repository_service: RepositoryService) -> APIRouter:
                 ),
             )
             for item in snapshot.index.dependencies.all()
+        )
+
+    @router.get("/{repository_id}/stats", response_model=RepositoryStatsResponse)
+    def repository_stats(repository_id: UUID) -> RepositoryStatsResponse:
+        snapshot = snapshot_for(repository_id)
+        return RepositoryStatsResponse(
+            file_count=len(snapshot.scan.files),
+            symbol_count=sum(len(parsed.symbols) for parsed in snapshot.parsed_files),
+            dependency_count=len(snapshot.index.dependencies.all()),
+            languages=dict(snapshot.scan.languages),
+            parse_failures=tuple(
+                ParseFailureResponse(path=failure.path.as_posix(), reason=failure.reason)
+                for failure in snapshot.parse_failures
+            ),
         )
 
     return router

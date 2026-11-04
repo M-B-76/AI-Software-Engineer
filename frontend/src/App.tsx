@@ -8,6 +8,7 @@ import {
   createRepository,
   deleteRepository,
   getIndexStatus,
+  getRepositoryStats,
   indexRepository,
   listDependencies,
   listFiles,
@@ -16,6 +17,7 @@ import {
   queryRepository,
   readFile,
   Repository,
+  RepositoryStats,
   FileContent,
   FileEntry,
   SymbolEntry,
@@ -66,6 +68,7 @@ export function App() {
   const [pendingLargeFile, setPendingLargeFile] = useState<FileEntry | null>(null);
   const [symbols, setSymbols] = useState<SymbolEntry[]>([]);
   const [dependencies, setDependencies] = useState<DependencyEntry[]>([]);
+  const [stats, setStats] = useState<RepositoryStats | null>(null);
   const [explorerView, setExplorerView] = useState<"tree" | "symbols">("tree");
 
   const fileTree = useMemo(() => buildFileTree(files), [files]);
@@ -261,6 +264,7 @@ export function App() {
       setFiles([]);
       setSymbols([]);
       setDependencies([]);
+      setStats(null);
       setSelectedFile(null);
       setHighlightedLines(null);
       return;
@@ -282,6 +286,11 @@ export function App() {
       .then(setDependencies)
       .catch((requestError) => {
         setError(requestError instanceof Error ? requestError.message : "Could not load dependencies");
+      });
+    void getRepositoryStats(apiBaseUrl, repositoryId)
+      .then(setStats)
+      .catch((requestError) => {
+        setError(requestError instanceof Error ? requestError.message : "Could not load repository stats");
       });
   }, [repositoryId, indexStatus]);
 
@@ -485,6 +494,53 @@ export function App() {
               </article>
             ))}
           </div>
+
+          {indexStatus === "ready" && stats && (
+            <section className="stats-panel">
+              <div className="intro">
+                <p className="eyebrow">REPOSITORY OVERVIEW</p>
+                <h2>Indexing summary</h2>
+              </div>
+              <div className="stats-grid">
+                <div className="stat-tile">
+                  <span className="stat-value">{stats.file_count}</span>
+                  <span className="stat-label">Files</span>
+                </div>
+                <div className="stat-tile">
+                  <span className="stat-value">{stats.symbol_count}</span>
+                  <span className="stat-label">Symbols</span>
+                </div>
+                <div className="stat-tile">
+                  <span className="stat-value">{stats.dependency_count}</span>
+                  <span className="stat-label">Dependencies</span>
+                </div>
+                <div className="stat-tile">
+                  <span className="stat-value">{stats.parse_failures.length}</span>
+                  <span className="stat-label">Parse failures</span>
+                </div>
+              </div>
+              <div className="language-badges">
+                {Object.entries(stats.languages)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([language, count]) => (
+                    <span className="language-badge" key={language}>
+                      {language} · {count}
+                    </span>
+                  ))}
+              </div>
+              {stats.parse_failures.length > 0 && (
+                <div className="parse-failures">
+                  <p className="section-label">Parse failures</p>
+                  {stats.parse_failures.map((failure) => (
+                    <div className="parse-failure" key={failure.path}>
+                      <strong>{failure.path}</strong>
+                      <span>{failure.reason}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
           {indexStatus === "ready" && (
             <section className="chat">

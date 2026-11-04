@@ -45,6 +45,34 @@ def test_explorer_lists_files_symbols_and_dependencies(tmp_path: Path) -> None:
     )
 
 
+def test_explorer_reports_repository_stats_and_parse_failures(tmp_path: Path) -> None:
+    (tmp_path / "service.py").write_text(
+        "class Service:\n    def run(self):\n        return 1\n", encoding="utf-8"
+    )
+    (tmp_path / "broken.py").write_text("def broken(:\n", encoding="utf-8")
+    repository = repository_service.create(
+        RepositoryCreate(
+            name="stats-example",
+            source_url="https://github.com/example/stats-example",
+        )
+    )
+    repository_service.attach_snapshot(
+        repository.id,
+        RepositoryIngestion().ingest(str(repository.id), tmp_path),
+    )
+
+    response = client.get(f"/repositories/{repository.id}/stats")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["file_count"] == 2
+    assert body["symbol_count"] == 2
+    assert body["languages"] == {"python": 2}
+    assert len(body["parse_failures"]) == 1
+    assert body["parse_failures"][0]["path"] == "broken.py"
+    assert body["parse_failures"][0]["reason"]
+
+
 def test_explorer_reads_files_and_rejects_traversal(tmp_path: Path) -> None:
     (tmp_path / "README.md").write_text("# Example\n", encoding="utf-8")
     repository = repository_service.create(
