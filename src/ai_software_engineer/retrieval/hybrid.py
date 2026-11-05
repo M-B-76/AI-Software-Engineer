@@ -6,6 +6,24 @@ from ai_software_engineer.repositories.snapshot import RepositorySnapshot
 from .chunks import SourceChunk
 from .vector_store import InMemoryVectorStore
 
+# Common English words carry no retrieval signal but still count toward the
+# exact/symbol score denominator, so a long chunk that only matches these by
+# chance (more words = more surface area) can outscore a short, precisely
+# relevant one that only matches the query's actual meaningful terms.
+_STOPWORDS = frozenset(
+    {
+        "a", "an", "the", "this", "that", "these", "those", "it", "its",
+        "is", "are", "was", "were", "be", "been", "being",
+        "how", "what", "when", "where", "why", "who", "which",
+        "do", "does", "did", "doing", "done",
+        "in", "on", "at", "by", "for", "of", "to", "with", "from", "as", "into",
+        "and", "or", "but", "if", "then", "than", "so",
+        "i", "you", "he", "she", "we", "they", "them", "their",
+        "can", "could", "would", "should", "will", "shall", "may", "might",
+        "has", "have", "had", "not", "no",
+    }
+)
+
 
 @dataclass(frozen=True)
 class Evidence:
@@ -41,7 +59,8 @@ class HybridRetriever:
         ):
             self._add(candidates, result.chunk, max(0.0, min(result.score, 1.0)), "semantic")
 
-        terms = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_.]*", query.lower()))
+        raw_terms = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_.]*", query.lower()))
+        terms = raw_terms - _STOPWORDS or raw_terms
         for chunk in self._chunks:
             content = chunk.content.lower()
             content_terms = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_.]*", content))
@@ -64,8 +83,13 @@ class HybridRetriever:
                         "symbol",
                     )
 
+        # Substring containment (unlike the exact-match set intersection above) means
+        # even a short, stopword-filtered term can spuriously match inside an
+        # unrelated identifier (e.g. "in" inside "routing"), so require a minimum
+        # length before a term is allowed to match this way.
+        dependency_terms = {term for term in terms if len(term) >= 4}
         for dependency in self._snapshot.index.dependencies.all():
-            if any(term in dependency.target.lower() for term in terms):
+            if any(term in dependency.target.lower() for term in dependency_terms):
                 for chunk in self._chunks:
                     if chunk.metadata.path == dependency.source:
                         self._add(candidates, chunk, 1.0, "dependency")
