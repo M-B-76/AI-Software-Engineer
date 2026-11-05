@@ -24,6 +24,7 @@ class EvidenceResponse(BaseModel):
     content: str
     score: float
     sources: tuple[str, ...]
+    component_scores: dict[str, float]
 
 
 class RetrievalResponse(BaseModel):
@@ -62,6 +63,7 @@ def create_retrieval_router(repository_service: RepositoryService) -> APIRouter:
                     content=item.chunk.content,
                     score=item.score,
                     sources=item.sources,
+                    component_scores=item.component_scores,
                 )
                 for item in evidence
             ),

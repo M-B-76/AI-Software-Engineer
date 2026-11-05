@@ -488,7 +488,11 @@ export function App() {
                 <div className="metadata">
                   <span>{item.language ?? "text"}</span>
                   <span>Lines {item.start_line}-{item.end_line}</span>
-                  {item.sources.map((source) => <span key={source}>{source}</span>)}
+                  {item.sources.map((source) => (
+                    <span key={source} title={`${source} signal score: ${(item.component_scores[source] ?? 0).toFixed(2)}`}>
+                      {source} {(item.component_scores[source] ?? 0).toFixed(2)}
+                    </span>
+                  ))}
                 </div>
                 <pre><code>{item.content}</code></pre>
               </article>

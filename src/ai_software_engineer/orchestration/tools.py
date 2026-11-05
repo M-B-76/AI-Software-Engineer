@@ -29,6 +29,10 @@ def _raw_query_terms(query: str) -> tuple[str, ...]:
 _FILE_PATH_PATTERN = re.compile(r"[\w][\w\-./]*\.[a-zA-Z0-9]{1,8}\b")
 
 
+def _flat_evidence(chunk: SourceChunk, source: str) -> Evidence:
+    return Evidence(chunk=chunk, score=1.0, sources=(source,), component_scores={source: 1.0})
+
+
 class RetrievalToolExecutor:
     def __init__(self, snapshot: RepositorySnapshot) -> None:
         chunks, retriever = get_or_build_retrieval(snapshot)
@@ -65,7 +69,7 @@ class RetrievalToolExecutor:
                 if chunk is None or chunk.id in seen:
                     continue
                 seen.add(chunk.id)
-                evidence.append(Evidence(chunk=chunk, score=1.0, sources=("symbol_lookup",)))
+                evidence.append(_flat_evidence(chunk, "symbol_lookup"))
         return tuple(evidence[:limit])
 
     def _chunk_for_symbol(self, location: SymbolLocation) -> SourceChunk | None:
@@ -83,9 +87,7 @@ class RetrievalToolExecutor:
                 if chunk.id in seen:
                     continue
                 seen.add(chunk.id)
-                evidence.append(
-                    Evidence(chunk=chunk, score=1.0, sources=("dependency_graph",))
-                )
+                evidence.append(_flat_evidence(chunk, "dependency_graph"))
         return tuple(evidence[:limit])
 
     def _inspect_file(self, query: str, limit: int) -> tuple[Evidence, ...]:
@@ -100,5 +102,5 @@ class RetrievalToolExecutor:
                     if chunk.id in seen:
                         continue
                     seen.add(chunk.id)
-                    evidence.append(Evidence(chunk=chunk, score=1.0, sources=("file_inspection",)))
+                    evidence.append(_flat_evidence(chunk, "file_inspection"))
         return tuple(evidence[:limit])

@@ -7,6 +7,7 @@ export type Evidence = {
   content: string;
   score: number;
   sources: string[];
+  component_scores: Record<string, number>;
 };
 
 export type RetrievalResponse = {

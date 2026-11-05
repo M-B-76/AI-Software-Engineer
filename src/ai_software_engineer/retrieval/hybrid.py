@@ -1,5 +1,5 @@
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ai_software_engineer.repositories.snapshot import RepositorySnapshot
 
@@ -30,6 +30,9 @@ class Evidence:
     chunk: SourceChunk
     score: float
     sources: tuple[str, ...]
+    # Per-signal raw score before weighting, e.g. {"semantic": 0.82, "exact": 0.5}
+    # - diagnostic detail explaining why this result was ranked where it was.
+    component_scores: dict[str, float] = field(default_factory=dict)
 
 
 class HybridRetriever:
@@ -96,17 +99,26 @@ class HybridRetriever:
 
         ranked = sorted(
             (
-                Evidence(
-                    chunk=self._by_id[chunk_id],
-                    score=_weighted_score(values),
-                    sources=tuple(sorted(values["sources"])),
-                )
+                self._to_evidence(self._by_id[chunk_id], values)
                 for chunk_id, values in candidates.items()
             ),
             key=lambda evidence: evidence.score,
             reverse=True,
         )
         return tuple(ranked[:limit])
+
+    @staticmethod
+    def _to_evidence(chunk: SourceChunk, values: dict[str, float | set[str]]) -> Evidence:
+        scores = values["scores"]
+        sources = values["sources"]
+        assert isinstance(scores, dict)
+        assert isinstance(sources, set)
+        return Evidence(
+            chunk=chunk,
+            score=_weighted_score(values),
+            sources=tuple(sorted(sources)),
+            component_scores={source: float(score) for source, score in scores.items()},
+        )
 
     @staticmethod
     def _add(

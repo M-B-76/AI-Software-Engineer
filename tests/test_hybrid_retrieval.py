@@ -33,6 +33,9 @@ def test_hybrid_retrieval_combines_exact_symbol_and_dependency_evidence(
     )
     assert {"exact", "symbol", "dependency"} <= set(method_result.sources)
     assert all(0 <= result.score <= 1 for result in results)
+    # Diagnostics: the per-signal scores that explain how the final score was built.
+    assert set(method_result.component_scores) == set(method_result.sources)
+    assert all(0 <= value <= 1 for value in method_result.component_scores.values())
 
 
 def test_hybrid_retrieval_ignores_stopwords_in_exact_matching(tmp_path: Path) -> None:
