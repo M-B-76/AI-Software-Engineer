@@ -17,7 +17,7 @@ class InferenceProvider(Protocol):
 class OllamaConfig:
     base_url: str = "http://localhost:11434"
     model: str = "qwen2.5:7b"
-    timeout: float = 120.0
+    timeout: float = 180.0
 
     @classmethod
     def from_env(cls) -> "OllamaConfig":

@@ -37,6 +37,13 @@ _INSUFFICIENT_EVIDENCE_ANSWER = InferenceAnswer(
     citations=(),
 )
 
+# Bounds on what gets sent to the model, independent of repository size: without
+# these, a large repository can produce dozens of large evidence chunks, making
+# the prompt large enough to blow past reasonable inference latency/timeouts.
+_MAX_EVIDENCE_PER_TOOL = 3
+_MAX_EVIDENCE_ITEMS = 9
+_MAX_CHUNK_CHARS = 1500
+
 
 class PreInferenceOrchestrator:
     def __init__(
@@ -69,19 +76,38 @@ class PreInferenceOrchestrator:
                 "No inference provider is configured; pass one (e.g. OllamaInferenceProvider) to generate answers"
             )
 
-        evidence = tuple(
-            item for result in prepared.tool_results for item in result.evidence
-        )
+        evidence = _select_evidence(prepared.tool_results)
         answer_text = self._inference_provider.generate(
             _SYSTEM_PROMPT, _build_prompt(prepared.plan.request.text, evidence)
         )
         return InferenceAnswer(text=answer_text, citations=evidence)
 
 
+def _select_evidence(tool_results: tuple[ToolResult, ...]) -> tuple[Evidence, ...]:
+    """Takes each tool's own best items rather than pooling and sorting by score.
+
+    Tools score very differently (repository_search ranks 0-1 by relevance;
+    symbol_lookup/knowledge_graph_query mark every match 1.0), so a global sort
+    would let a tool with flat scoring crowd out genuinely-ranked search hits.
+    """
+    selected: list[Evidence] = []
+    for result in tool_results:
+        ranked = sorted(result.evidence, key=lambda item: item.score, reverse=True)
+        selected.extend(ranked[:_MAX_EVIDENCE_PER_TOOL])
+    return tuple(selected[:_MAX_EVIDENCE_ITEMS])
+
+
 def _build_prompt(question: str, evidence: tuple[Evidence, ...]) -> str:
     blocks = "\n\n".join(
         f"[{index}] {item.chunk.metadata.path.as_posix()} "
-        f"(lines {item.chunk.metadata.start_line}-{item.chunk.metadata.end_line})\n{item.chunk.content}"
+        f"(lines {item.chunk.metadata.start_line}-{item.chunk.metadata.end_line})\n"
+        f"{_truncate(item.chunk.content)}"
         for index, item in enumerate(evidence, start=1)
     )
     return f"Question: {question}\n\nRepository evidence:\n{blocks}"
+
+
+def _truncate(content: str) -> str:
+    if len(content) <= _MAX_CHUNK_CHARS:
+        return content
+    return content[:_MAX_CHUNK_CHARS] + "\n... (truncated)"

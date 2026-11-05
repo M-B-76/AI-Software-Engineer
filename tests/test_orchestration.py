@@ -12,8 +12,29 @@ from ai_software_engineer.orchestration.planner import (
     ToolKind,
     UserRequest,
 )
+from ai_software_engineer.orchestration.tools import ToolResult
 from ai_software_engineer.orchestration.verification import EvidenceVerifier
+from ai_software_engineer.repositories.ingestion import FileKind
 from ai_software_engineer.repositories.snapshot import RepositoryIngestion
+from ai_software_engineer.retrieval.chunks import ChunkMetadata, SourceChunk
+from ai_software_engineer.retrieval.hybrid import Evidence
+
+
+def _fake_evidence(name: str, score: float, content_length: int = 20) -> Evidence:
+    chunk = SourceChunk(
+        id=name,
+        content="x" * content_length,
+        metadata=ChunkMetadata(
+            repository_id="repo-1",
+            path=Path(f"{name}.py"),
+            language="python",
+            kind=FileKind.SOURCE,
+            symbol=name,
+            start_line=1,
+            end_line=1,
+        ),
+    )
+    return Evidence(chunk=chunk, score=score, sources=("semantic",))
 
 
 def test_planner_selects_retrieval_tools_from_request() -> None:
@@ -136,3 +157,67 @@ def test_infer_generates_grounded_answer_with_citations(tmp_path: Path) -> None:
     assert answer.citations
     assert provider.prompts
     assert "Find the Service run method" in provider.prompts[0][1]
+
+
+def test_infer_caps_evidence_per_tool_and_overall() -> None:
+    # A single tool's own result set is capped and sorted by its own score.
+    search_evidence = tuple(_fake_evidence(f"search{i}", score=i / 10) for i in range(10))
+    # A different tool scores every match 1.0 (flat), as symbol/dependency lookups do.
+    graph_evidence = tuple(_fake_evidence(f"graph{i}", score=1.0) for i in range(10))
+
+    class StubProvider:
+        def __init__(self) -> None:
+            self.prompts: list[tuple[str, str]] = []
+
+        def generate(self, system_prompt: str, user_prompt: str) -> str:
+            self.prompts.append((system_prompt, user_prompt))
+            return "answer"
+
+    provider = StubProvider()
+    orchestrator = PreInferenceOrchestrator(inference_provider=provider)
+    tool_results = (
+        ToolResult(tool=ToolKind.REPOSITORY_SEARCH, evidence=search_evidence),
+        ToolResult(tool=ToolKind.KNOWLEDGE_GRAPH_QUERY, evidence=graph_evidence),
+    )
+    prepared = PreparedInference(
+        plan=DeterministicPlanner().plan(UserRequest("anything")),
+        tool_results=tool_results,
+        verification=EvidenceVerifier().verify(tool_results),
+    )
+
+    answer = orchestrator.infer(prepared)
+
+    # Each tool contributes its own top items; the flat-scoring tool does not
+    # crowd out the genuinely-ranked search results.
+    citation_ids = {item.chunk.id for item in answer.citations}
+    assert {"search9", "search8", "search7"} <= citation_ids
+    assert any(name.startswith("graph") for name in citation_ids)
+    assert len(answer.citations) <= 9
+
+
+def test_infer_truncates_oversized_evidence_content() -> None:
+    evidence = (_fake_evidence("huge", score=1.0, content_length=5000),)
+
+    class StubProvider:
+        def __init__(self) -> None:
+            self.prompts: list[tuple[str, str]] = []
+
+        def generate(self, system_prompt: str, user_prompt: str) -> str:
+            self.prompts.append((system_prompt, user_prompt))
+            return "answer"
+
+    provider = StubProvider()
+    orchestrator = PreInferenceOrchestrator(inference_provider=provider)
+    prepared = PreparedInference(
+        plan=DeterministicPlanner().plan(UserRequest("anything")),
+        tool_results=(ToolResult(tool=ToolKind.REPOSITORY_SEARCH, evidence=evidence),),
+        verification=EvidenceVerifier().verify(
+            (ToolResult(tool=ToolKind.REPOSITORY_SEARCH, evidence=evidence),)
+        ),
+    )
+
+    orchestrator.infer(prepared)
+
+    prompt = provider.prompts[0][1]
+    assert "(truncated)" in prompt
+    assert prompt.count("x") < 5000
