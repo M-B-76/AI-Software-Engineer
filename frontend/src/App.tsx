@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import {
   askRepository,
+  ChatTurn,
   Citation,
   DependencyEntry,
   Evidence,
@@ -324,11 +325,15 @@ export function App() {
     const message = chatInput.trim();
     if (!message || !repositoryId.trim()) return;
     setError(null);
+    const history: ChatTurn[] = chatMessages.map((entry) => ({
+      role: entry.role,
+      content: entry.text,
+    }));
     setChatMessages((current) => [...current, { role: "user", text: message }]);
     setChatInput("");
     setIsAsking(true);
     try {
-      const response = await askRepository(apiBaseUrl, repositoryId.trim(), message);
+      const response = await askRepository(apiBaseUrl, repositoryId.trim(), message, history);
       setChatMessages((current) => [
         ...current,
         { role: "assistant", text: response.answer, citations: response.citations },

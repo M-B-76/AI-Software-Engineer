@@ -1,4 +1,5 @@
 import logging
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
@@ -9,6 +10,7 @@ from ai_software_engineer.orchestration.inference import (
     OllamaInferenceProvider,
 )
 from ai_software_engineer.orchestration.orchestrator import (
+    ConversationTurn,
     InferenceRequiredError,
     PreInferenceOrchestrator,
 )
@@ -21,8 +23,14 @@ from ai_software_engineer.repositories.service import (
 logger = logging.getLogger(__name__)
 
 
+class ChatTurnRequest(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1)
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
+    history: tuple[ChatTurnRequest, ...] = ()
 
 
 class CitationResponse(BaseModel):
@@ -54,8 +62,9 @@ def create_chat_router(repository_service: RepositoryService) -> APIRouter:
 
         logger.info("chat question received", extra={"repository_id": str(repository_id)})
         prepared = orchestrator.prepare(UserRequest(request.message), snapshot)
+        history = tuple(ConversationTurn(role=turn.role, content=turn.content) for turn in request.history)
         try:
-            answer = orchestrator.infer(prepared)
+            answer = orchestrator.infer(prepared, history=history)
         except InferenceRequiredError as error:
             logger.warning(
                 "inference provider not configured", extra={"repository_id": str(repository_id)}

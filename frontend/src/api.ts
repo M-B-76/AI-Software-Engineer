@@ -76,6 +76,11 @@ export type RepositoryStats = {
   parse_failures: { path: string; reason: string }[];
 };
 
+export type ChatTurn = {
+  role: "user" | "assistant";
+  content: string;
+};
+
 export type ChatResponse = {
   repository_id: string;
   message: string;
@@ -182,13 +187,14 @@ export function askRepository(
   apiBaseUrl: string,
   repositoryId: string,
   message: string,
+  history: ChatTurn[] = [],
 ): Promise<ChatResponse> {
   return requestJson<ChatResponse>(
     `${apiBaseUrl}/repositories/${repositoryId}/ask`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, history }),
     },
   );
 }

@@ -53,6 +53,38 @@ def test_ask_endpoint_returns_grounded_answer_with_citations(tmp_path: Path, mon
     assert body["citations"][0]["path"] == "service.py"
 
 
+def test_ask_endpoint_forwards_conversation_history_to_the_model(
+    tmp_path: Path, monkeypatch
+) -> None:
+    repository = _create_ready_repository(tmp_path)
+    captured = {}
+
+    def fake_post(url, json, timeout):
+        captured["prompt"] = json["messages"][1]["content"]
+        return httpx.Response(
+            200,
+            json={"message": {"content": "It returns True."}},
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+
+    response = client.post(
+        f"/repositories/{repository.id}/ask",
+        json={
+            "message": "What does it return?",
+            "history": [
+                {"role": "user", "content": "What does the Service class do?"},
+                {"role": "assistant", "content": "It runs a method."},
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    assert "What does the Service class do?" in captured["prompt"]
+    assert "It runs a method." in captured["prompt"]
+
+
 def test_ask_endpoint_returns_not_found_without_snapshot() -> None:
     response = client.post(
         "/repositories/00000000-0000-0000-0000-000000000000/ask",

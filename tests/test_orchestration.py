@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from ai_software_engineer.orchestration.orchestrator import (
+    ConversationTurn,
     InferenceRequiredError,
     PreInferenceOrchestrator,
     PreparedInference,
@@ -221,3 +222,64 @@ def test_infer_truncates_oversized_evidence_content() -> None:
     prompt = provider.prompts[0][1]
     assert "(truncated)" in prompt
     assert prompt.count("x") < 5000
+
+
+def test_infer_includes_conversation_history_in_the_prompt(tmp_path: Path) -> None:
+    (tmp_path / "service.py").write_text(
+        "class Service:\n    def run(self):\n        return True\n",
+        encoding="utf-8",
+    )
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+
+    class StubProvider:
+        def __init__(self) -> None:
+            self.prompts: list[tuple[str, str]] = []
+
+        def generate(self, system_prompt: str, user_prompt: str) -> str:
+            self.prompts.append((system_prompt, user_prompt))
+            return "answer"
+
+    provider = StubProvider()
+    orchestrator = PreInferenceOrchestrator(inference_provider=provider)
+    prepared = orchestrator.prepare(UserRequest("What does it return?"), snapshot)
+    history = (
+        ConversationTurn(role="user", content="What does the Service class do?"),
+        ConversationTurn(role="assistant", content="It runs and returns a value."),
+    )
+
+    orchestrator.infer(prepared, history=history)
+
+    prompt = provider.prompts[0][1]
+    assert "Conversation so far:" in prompt
+    assert "What does the Service class do?" in prompt
+    assert "It runs and returns a value." in prompt
+    assert prompt.index("Conversation so far:") < prompt.index("Question:")
+
+
+def test_infer_caps_history_length() -> None:
+    class StubProvider:
+        def __init__(self) -> None:
+            self.prompts: list[tuple[str, str]] = []
+
+        def generate(self, system_prompt: str, user_prompt: str) -> str:
+            self.prompts.append((system_prompt, user_prompt))
+            return "answer"
+
+    evidence = (_fake_evidence("item", score=1.0),)
+    provider = StubProvider()
+    orchestrator = PreInferenceOrchestrator(inference_provider=provider)
+    tool_results = (ToolResult(tool=ToolKind.REPOSITORY_SEARCH, evidence=evidence),)
+    prepared = PreparedInference(
+        plan=DeterministicPlanner().plan(UserRequest("anything")),
+        tool_results=tool_results,
+        verification=EvidenceVerifier().verify(tool_results),
+    )
+    history = tuple(
+        ConversationTurn(role="user", content=f"message {i}") for i in range(20)
+    )
+
+    orchestrator.infer(prepared, history=history)
+
+    prompt = provider.prompts[0][1]
+    assert "message 19" in prompt
+    assert "message 0" not in prompt

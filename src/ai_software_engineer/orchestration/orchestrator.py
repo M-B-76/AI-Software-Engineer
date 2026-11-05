@@ -26,8 +26,15 @@ class InferenceAnswer:
     citations: tuple[Evidence, ...]
 
 
+@dataclass(frozen=True)
+class ConversationTurn:
+    role: str
+    content: str
+
+
 _SYSTEM_PROMPT = (
     "You are a repository-aware software engineering assistant. "
+    "Use any prior conversation only to understand what the user is referring to. "
     "Answer only using the provided repository evidence and cite it using its [n] marker. "
     "If the evidence does not support an answer, say so explicitly instead of guessing."
 )
@@ -43,6 +50,9 @@ _INSUFFICIENT_EVIDENCE_ANSWER = InferenceAnswer(
 _MAX_EVIDENCE_PER_TOOL = 3
 _MAX_EVIDENCE_ITEMS = 9
 _MAX_CHUNK_CHARS = 1500
+# How many prior turns to carry into the prompt, independent of how long the
+# conversation has actually run - same rationale as the evidence caps above.
+_MAX_HISTORY_TURNS = 6
 
 
 class PreInferenceOrchestrator:
@@ -67,7 +77,11 @@ class PreInferenceOrchestrator:
         verification = self._verifier.verify(results)
         return PreparedInference(plan, results, verification)
 
-    def infer(self, prepared: PreparedInference) -> InferenceAnswer:
+    def infer(
+        self,
+        prepared: PreparedInference,
+        history: tuple[ConversationTurn, ...] = (),
+    ) -> InferenceAnswer:
         if not prepared.verification.passes:
             return _INSUFFICIENT_EVIDENCE_ANSWER
 
@@ -78,7 +92,8 @@ class PreInferenceOrchestrator:
 
         evidence = _select_evidence(prepared.tool_results)
         answer_text = self._inference_provider.generate(
-            _SYSTEM_PROMPT, _build_prompt(prepared.plan.request.text, evidence)
+            _SYSTEM_PROMPT,
+            _build_prompt(prepared.plan.request.text, evidence, history[-_MAX_HISTORY_TURNS:]),
         )
         return InferenceAnswer(text=answer_text, citations=evidence)
 
@@ -97,14 +112,20 @@ def _select_evidence(tool_results: tuple[ToolResult, ...]) -> tuple[Evidence, ..
     return tuple(selected[:_MAX_EVIDENCE_ITEMS])
 
 
-def _build_prompt(question: str, evidence: tuple[Evidence, ...]) -> str:
+def _build_prompt(
+    question: str, evidence: tuple[Evidence, ...], history: tuple[ConversationTurn, ...]
+) -> str:
     blocks = "\n\n".join(
         f"[{index}] {item.chunk.metadata.path.as_posix()} "
         f"(lines {item.chunk.metadata.start_line}-{item.chunk.metadata.end_line})\n"
         f"{_truncate(item.chunk.content)}"
         for index, item in enumerate(evidence, start=1)
     )
-    return f"Question: {question}\n\nRepository evidence:\n{blocks}"
+    history_section = ""
+    if history:
+        transcript = "\n".join(f"{turn.role}: {turn.content}" for turn in history)
+        history_section = f"Conversation so far:\n{transcript}\n\n"
+    return f"{history_section}Question: {question}\n\nRepository evidence:\n{blocks}"
 
 
 def _truncate(content: str) -> str:
