@@ -7,10 +7,7 @@ from ai_software_engineer.repositories.service import (
     RepositoryNotFoundError,
     RepositoryService,
 )
-from ai_software_engineer.retrieval.chunks import SourceChunker
-from ai_software_engineer.retrieval.embeddings import LocalHashEmbeddingProvider
-from ai_software_engineer.retrieval.hybrid import HybridRetriever
-from ai_software_engineer.retrieval.vector_store import InMemoryVectorStore
+from ai_software_engineer.retrieval.retriever_cache import get_or_build_retrieval
 
 
 class RetrievalRequest(BaseModel):
@@ -50,11 +47,7 @@ def create_retrieval_router(repository_service: RepositoryService) -> APIRouter:
                 status_code=404, detail="Repository snapshot not found"
             ) from error
 
-        retriever = HybridRetriever(
-            snapshot,
-            SourceChunker().chunk(snapshot),
-            InMemoryVectorStore(LocalHashEmbeddingProvider()),
-        )
+        _, retriever = get_or_build_retrieval(snapshot)
         evidence = retriever.retrieve(request.query, request.limit)
         return RetrievalResponse(
             repository_id=repository_id,

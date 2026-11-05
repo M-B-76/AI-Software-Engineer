@@ -12,6 +12,7 @@ from ai_software_engineer.repositories.service import (
     RepositoryNotFoundError,
     RepositoryService,
 )
+from ai_software_engineer.retrieval.retriever_cache import evict as evict_retriever_cache
 
 router = APIRouter(prefix="/repositories", tags=["repositories"])
 repository_service = RepositoryService()
@@ -41,6 +42,7 @@ def delete_repository(repository_id: UUID) -> None:
         repository_service.delete(repository_id)
     except RepositoryNotFoundError as error:
         raise HTTPException(status_code=404, detail="Repository not found") from error
+    evict_retriever_cache(str(repository_id))
 
 
 @router.post(

@@ -4,10 +4,9 @@ from pathlib import Path
 
 from ai_software_engineer.repositories.index import SymbolLocation
 from ai_software_engineer.repositories.snapshot import RepositorySnapshot
-from ai_software_engineer.retrieval.chunks import SourceChunk, SourceChunker
-from ai_software_engineer.retrieval.embeddings import LocalHashEmbeddingProvider
-from ai_software_engineer.retrieval.hybrid import Evidence, HybridRetriever
-from ai_software_engineer.retrieval.vector_store import InMemoryVectorStore
+from ai_software_engineer.retrieval.chunks import SourceChunk
+from ai_software_engineer.retrieval.hybrid import Evidence
+from ai_software_engineer.retrieval.retriever_cache import get_or_build_retrieval
 
 from .planner import ToolKind
 
@@ -32,13 +31,9 @@ _FILE_PATH_PATTERN = re.compile(r"[\w][\w\-./]*\.[a-zA-Z0-9]{1,8}\b")
 
 class RetrievalToolExecutor:
     def __init__(self, snapshot: RepositorySnapshot) -> None:
-        chunks = SourceChunker().chunk(snapshot)
+        chunks, retriever = get_or_build_retrieval(snapshot)
         self._snapshot = snapshot
-        self._retriever = HybridRetriever(
-            snapshot,
-            chunks,
-            InMemoryVectorStore(LocalHashEmbeddingProvider()),
-        )
+        self._retriever = retriever
         self._chunks_by_symbol: dict[tuple[Path, str], SourceChunk] = {
             (chunk.metadata.path, chunk.metadata.symbol): chunk
             for chunk in chunks
