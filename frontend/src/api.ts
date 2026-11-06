@@ -215,3 +215,37 @@ export async function queryRepository(
     },
   );
 }
+
+export type GraphNode = {
+  id: string;
+  kind: string;
+  name: string;
+};
+
+export type GraphEdge = {
+  source: string;
+  kind: string;
+  target: string;
+};
+
+export type GraphResponse = {
+  focus: string;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+};
+
+export function getGraph(
+  apiBaseUrl: string,
+  repositoryId: string,
+  options: { focus?: string; depth?: number; entityKinds?: string[]; relationshipKinds?: string[] } = {},
+): Promise<GraphResponse> {
+  const params = new URLSearchParams();
+  if (options.focus) params.set("focus", options.focus);
+  if (options.depth) params.set("depth", String(options.depth));
+  for (const kind of options.entityKinds ?? []) params.append("entity_kind", kind);
+  for (const kind of options.relationshipKinds ?? []) params.append("relationship_kind", kind);
+  const query = params.toString();
+  return requestJson<GraphResponse>(
+    `${apiBaseUrl}/repositories/${repositoryId}/graph${query ? `?${query}` : ""}`,
+  );
+}

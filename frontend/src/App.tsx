@@ -8,8 +8,11 @@ import {
   Evidence,
   createRepository,
   deleteRepository,
+  getGraph,
   getIndexStatus,
   getRepositoryStats,
+  GraphNode,
+  GraphResponse,
   indexRepository,
   listDependencies,
   listFiles,
@@ -30,7 +33,10 @@ import {
   filterFileTree,
   FileTree,
 } from "./FileTree";
+import { Graph, KIND_COLORS } from "./Graph";
 import { highlightLine } from "./highlight";
+
+const GRAPH_ENTITY_KINDS = ["repository", "file", "class", "function", "method", "dependency"];
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 const LARGE_FILE_BYTES = 512 * 1024;
@@ -71,6 +77,10 @@ export function App() {
   const [dependencies, setDependencies] = useState<DependencyEntry[]>([]);
   const [stats, setStats] = useState<RepositoryStats | null>(null);
   const [explorerView, setExplorerView] = useState<"tree" | "symbols">("tree");
+  const [graphData, setGraphData] = useState<GraphResponse | null>(null);
+  const [graphDepth, setGraphDepth] = useState(1);
+  const [graphEntityKinds, setGraphEntityKinds] = useState<Set<string>>(new Set(GRAPH_ENTITY_KINDS));
+  const [graphFilter, setGraphFilter] = useState("");
 
   const fileTree = useMemo(() => buildFileTree(files), [files]);
   const visibleTree = useMemo(
@@ -260,6 +270,48 @@ export function App() {
     };
   }, [repositoryId, indexStatus]);
 
+  async function loadGraph(focus: string | undefined, depth: number, entityKinds: Set<string>) {
+    if (!repositoryId.trim()) return;
+    try {
+      const response = await getGraph(apiBaseUrl, repositoryId.trim(), {
+        focus,
+        depth,
+        entityKinds: entityKinds.size < GRAPH_ENTITY_KINDS.length ? Array.from(entityKinds) : undefined,
+      });
+      setGraphData(response);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not load the knowledge graph");
+    }
+  }
+
+  function toggleGraphEntityKind(kind: string) {
+    setGraphEntityKinds((current) => {
+      const next = new Set(current);
+      if (next.has(kind)) next.delete(kind);
+      else next.add(kind);
+      void loadGraph(graphData?.focus, graphDepth, next);
+      return next;
+    });
+  }
+
+  function changeGraphDepth(depth: number) {
+    setGraphDepth(depth);
+    void loadGraph(graphData?.focus, depth, graphEntityKinds);
+  }
+
+  function filePathFromEntityId(id: string): string | null {
+    if (!id.startsWith("file:")) return null;
+    const rest = id.slice("file:".length);
+    const colonIndex = rest.indexOf(":");
+    return colonIndex === -1 ? rest : rest.slice(0, colonIndex);
+  }
+
+  function selectGraphNode(node: GraphNode) {
+    const path = filePathFromEntityId(node.id);
+    if (path) void openSourceAt(path, 1, 1);
+    void loadGraph(node.id, graphDepth, graphEntityKinds);
+  }
+
   useEffect(() => {
     if (!repositoryId || indexStatus !== "ready") {
       setFiles([]);
@@ -268,6 +320,10 @@ export function App() {
       setStats(null);
       setSelectedFile(null);
       setHighlightedLines(null);
+      setGraphData(null);
+      setGraphDepth(1);
+      setGraphEntityKinds(new Set(GRAPH_ENTITY_KINDS));
+      setGraphFilter("");
       return;
     }
     void listFiles(apiBaseUrl, repositoryId)
@@ -293,6 +349,7 @@ export function App() {
       .catch((requestError) => {
         setError(requestError instanceof Error ? requestError.message : "Could not load repository stats");
       });
+    void loadGraph(undefined, 1, new Set(GRAPH_ENTITY_KINDS));
   }, [repositoryId, indexStatus]);
 
   async function openSourceAt(path: string, startLine: number, endLine: number) {
@@ -718,6 +775,60 @@ export function App() {
                   </pre>
                 )}
               </div>
+            </section>
+          )}
+
+          {indexStatus === "ready" && graphData && (
+            <section className="graph-panel">
+              <div className="intro">
+                <p className="eyebrow">KNOWLEDGE GRAPH</p>
+                <h2>Explore the structure</h2>
+                <p>Click a node to open it in the explorer and re-center the graph on it.</p>
+              </div>
+              <div className="graph-controls">
+                <div className="graph-kind-filters">
+                  {GRAPH_ENTITY_KINDS.map((kind) => (
+                    <label className="graph-kind-filter" key={kind}>
+                      <input
+                        type="checkbox"
+                        checked={graphEntityKinds.has(kind)}
+                        onChange={() => toggleGraphEntityKind(kind)}
+                      />
+                      <span style={{ color: KIND_COLORS[kind] }}>●</span> {kind}
+                    </label>
+                  ))}
+                </div>
+                <label className="graph-depth">
+                  Depth
+                  <select
+                    value={graphDepth}
+                    onChange={(event) => changeGraphDepth(Number(event.target.value))}
+                  >
+                    {[1, 2, 3, 4].map((depth) => (
+                      <option value={depth} key={depth}>
+                        {depth}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <input
+                  className="graph-search"
+                  value={graphFilter}
+                  onChange={(event) => setGraphFilter(event.target.value)}
+                  placeholder="Highlight nodes..."
+                />
+                <button type="button" onClick={() => void loadGraph(undefined, graphDepth, graphEntityKinds)}>
+                  Reset to root
+                </button>
+              </div>
+              <Graph
+                nodes={graphData.nodes}
+                edges={graphData.edges}
+                focusId={graphData.focus}
+                highlightQuery={graphFilter}
+                onSelectNode={selectGraphNode}
+              />
+              <p className="muted">{graphData.nodes.length} nodes · {graphData.edges.length} edges shown</p>
             </section>
           )}
         </section>

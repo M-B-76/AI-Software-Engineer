@@ -81,3 +81,55 @@ class KnowledgeGraph:
                 relationship for relationship in relationships if relationship.kind == kind
             )
         return tuple(relationships)
+
+    def subgraph(
+        self,
+        focus_id: str,
+        depth: int,
+        entity_kinds: frozenset[EntityKind] | None = None,
+        relationship_kinds: frozenset[RelationshipKind] | None = None,
+    ) -> tuple[tuple[Entity, ...], tuple[Relationship, ...]]:
+        """Expands outward from focus_id up to depth hops (in either direction).
+
+        Full repositories can have tens of thousands of entities, far too many
+        to usefully render at once, so callers always query a bounded
+        neighborhood around a point of interest rather than "the whole graph".
+        """
+        if self.entity(focus_id) is None:
+            return (), ()
+
+        visited = {focus_id}
+        frontier = {focus_id}
+        edges: list[Relationship] = []
+        seen_edges: set[tuple[str, RelationshipKind, str]] = set()
+
+        for _ in range(max(depth, 0)):
+            next_frontier: set[str] = set()
+            for entity_id in frontier:
+                for relationship in (*self.outgoing(entity_id), *self.incoming(entity_id)):
+                    if relationship_kinds is not None and relationship.kind not in relationship_kinds:
+                        continue
+                    key = (relationship.source_id, relationship.kind, relationship.target_id)
+                    if key not in seen_edges:
+                        seen_edges.add(key)
+                        edges.append(relationship)
+                    other_id = (
+                        relationship.target_id
+                        if relationship.source_id == entity_id
+                        else relationship.source_id
+                    )
+                    if other_id not in visited:
+                        next_frontier.add(other_id)
+            visited |= next_frontier
+            frontier = next_frontier
+
+        nodes = tuple(self._entities[entity_id] for entity_id in visited)
+        if entity_kinds is not None:
+            nodes = tuple(node for node in nodes if node.kind in entity_kinds)
+            allowed_ids = {node.id for node in nodes}
+            edges = [
+                edge
+                for edge in edges
+                if edge.source_id in allowed_ids and edge.target_id in allowed_ids
+            ]
+        return nodes, tuple(edges)
