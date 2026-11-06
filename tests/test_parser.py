@@ -130,3 +130,65 @@ def test_javascript_parser_does_not_raise_on_malformed_input() -> None:
     parsed = ParserEngine().parse(Path("broken.js"), "javascript", "function broken( {{{")
 
     assert isinstance(parsed.symbols, tuple)
+
+
+_GO_SOURCE = """\
+package service
+
+import (
+\t"fmt"
+\taliased "net/http"
+)
+
+import "errors"
+
+// Service handles requests.
+type Service struct {
+\tName string
+}
+
+func (s *Service) Run(req *http.Request) error {
+\tif req == nil {
+\t\treturn errors.New("nil request")
+\t}
+\treturn nil
+}
+
+func NewService(name string) *Service {
+\treturn &Service{Name: name}
+}
+"""
+
+
+def test_go_parser_extracts_structs_methods_and_functions() -> None:
+    parsed = ParserEngine().parse(Path("service.go"), "go", _GO_SOURCE)
+
+    assert [
+        (symbol.name, symbol.kind, symbol.qualified_name) for symbol in parsed.symbols
+    ] == [
+        ("Service", SymbolKind.CLASS, "Service"),
+        ("Run", SymbolKind.METHOD, "Service.Run"),
+        ("NewService", SymbolKind.FUNCTION, "NewService"),
+    ]
+
+
+def test_go_parser_extracts_single_and_grouped_imports() -> None:
+    parsed = ParserEngine().parse(Path("service.go"), "go", _GO_SOURCE)
+
+    assert [(item.name, item.alias) for item in parsed.imports] == [
+        ("errors", None),
+        ("fmt", None),
+        ("net/http", "aliased"),
+    ]
+
+
+def test_go_parser_extracts_line_comments() -> None:
+    parsed = ParserEngine().parse(Path("service.go"), "go", _GO_SOURCE)
+
+    assert parsed.comments == ("Service handles requests.",)
+
+
+def test_go_parser_does_not_raise_on_malformed_input() -> None:
+    parsed = ParserEngine().parse(Path("broken.go"), "go", "func broken( {{{")
+
+    assert isinstance(parsed.symbols, tuple)

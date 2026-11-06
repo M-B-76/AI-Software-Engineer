@@ -158,7 +158,7 @@ def _mask(match: re.Match[str]) -> str:
     return "".join(char if char == "\n" else "x" for char in match.group(0))
 
 
-def _mask_js_comments(source: str) -> str:
+def _mask_comments(source: str) -> str:
     """Blanks out comments only, keeping string contents intact.
 
     Used for import/require scanning, where the string content (the module
@@ -168,12 +168,12 @@ def _mask_js_comments(source: str) -> str:
     return _JS_LINE_COMMENT.sub(_mask, masked)
 
 
-def _mask_js_noise(source: str) -> str:
+def _mask_noise(source: str) -> str:
     """Blanks out comments and string contents while preserving length and
     newlines, so character offsets (and therefore line numbers) stay valid
     against the original source, but structural scanning (brace matching,
     declaration patterns) isn't confused by braces or keywords inside them."""
-    masked = _mask_js_comments(source)
+    masked = _mask_comments(source)
     return _JS_STRING.sub(_mask, masked)
 
 
@@ -219,8 +219,8 @@ class JavaScriptParser(SourceParser):
     language = "javascript"
 
     def parse(self, path: Path, source: str) -> ParsedFile:
-        masked = _mask_js_noise(source)
-        comments_masked = _mask_js_comments(source)
+        masked = _mask_noise(source)
+        comments_masked = _mask_comments(source)
         symbols: list[Symbol] = []
 
         class_ranges: list[tuple[int, int, str]] = []
@@ -300,6 +300,95 @@ class TypeScriptParser(JavaScriptParser):
     language = "typescript"
 
 
+_GO_FUNC_DECL = re.compile(r"^func\s+([A-Za-z_]\w*)\s*\(", re.MULTILINE)
+_GO_METHOD_DECL = re.compile(
+    r"^func\s*\(\s*\w+\s+\*?([A-Za-z_]\w*)\s*\)\s*([A-Za-z_]\w*)\s*\(",
+    re.MULTILINE,
+)
+_GO_STRUCT_DECL = re.compile(r"^type\s+([A-Za-z_]\w*)\s+struct\s*\{", re.MULTILINE)
+_GO_IMPORT_SINGLE = re.compile(r'^import\s+(?:\w+\s+)?"([^"]+)"', re.MULTILINE)
+_GO_IMPORT_BLOCK = re.compile(r"import\s*\(((?:.|\n)*?)\)", re.MULTILINE)
+_GO_IMPORT_BLOCK_LINE = re.compile(r'(?:(\w+)\s+)?"([^"]+)"')
+
+
+class GoParser(SourceParser):
+    """Heuristic, regex-based symbol/import extraction for Go.
+
+    Go has no classes: structs and their methods are declared separately (a
+    method is just a top-level function with a receiver), so this tracks
+    receiver types by name rather than by brace-range containment the way
+    the JS/TS parser tracks class membership.
+    """
+
+    language = "go"
+
+    def parse(self, path: Path, source: str) -> ParsedFile:
+        masked = _mask_noise(source)
+        comments_masked = _mask_comments(source)
+        symbols: list[Symbol] = []
+
+        for match in _GO_STRUCT_DECL.finditer(masked):
+            name = match.group(1)
+            start_line = _line_at(masked, match.start())
+            end_line = _find_block_end_line(masked, match.end() - 1)
+            symbols.append(
+                Symbol(name=name, kind=SymbolKind.CLASS, line=start_line, end_line=end_line, qualified_name=name)
+            )
+
+        method_spans: list[tuple[int, int]] = []
+        for match in _GO_METHOD_DECL.finditer(masked):
+            receiver_type, name = match.group(1), match.group(2)
+            start_line = _line_at(masked, match.start())
+            end_line = _find_block_end_line(masked, match.end())
+            method_spans.append((match.start(), match.end()))
+            symbols.append(
+                Symbol(
+                    name=name,
+                    kind=SymbolKind.METHOD,
+                    line=start_line,
+                    end_line=end_line,
+                    qualified_name=f"{receiver_type}.{name}",
+                )
+            )
+
+        for match in _GO_FUNC_DECL.finditer(masked):
+            if any(start <= match.start() < end for start, end in method_spans):
+                continue
+            name = match.group(1)
+            start_line = _line_at(masked, match.start())
+            end_line = _find_block_end_line(masked, match.end())
+            symbols.append(
+                Symbol(
+                    name=name, kind=SymbolKind.FUNCTION, line=start_line, end_line=end_line, qualified_name=name
+                )
+            )
+
+        symbols.sort(key=lambda symbol: symbol.line)
+
+        imports: list[Import] = []
+        for match in _GO_IMPORT_SINGLE.finditer(comments_masked):
+            imports.append(Import(name=match.group(1), alias=None, line=_line_at(comments_masked, match.start())))
+        for block in _GO_IMPORT_BLOCK.finditer(comments_masked):
+            block_start = block.start(1)
+            for line_match in _GO_IMPORT_BLOCK_LINE.finditer(block.group(1)):
+                alias, target = line_match.group(1), line_match.group(2)
+                line_number = _line_at(comments_masked, block_start + line_match.start())
+                imports.append(Import(name=target, alias=alias, line=line_number))
+
+        comments = tuple(
+            line.strip()[2:].strip()
+            for line in source.splitlines()
+            if line.strip().startswith("//")
+        )
+        return ParsedFile(
+            path=path,
+            language=self.language,
+            symbols=tuple(symbols),
+            imports=tuple(imports),
+            comments=comments,
+        )
+
+
 def _symbol_from_node(
     node: ast.AST,
     kind: SymbolKind,
@@ -320,6 +409,7 @@ class ParserEngine:
         "python": PythonParser(),
         "javascript": JavaScriptParser(),
         "typescript": TypeScriptParser(),
+        "go": GoParser(),
     }
 
     def parse(self, path: Path, language: str, source: str) -> ParsedFile:
