@@ -45,3 +45,88 @@ def test_parser_rejects_invalid_python() -> None:
 def test_parser_rejects_unsupported_language() -> None:
     with pytest.raises(ParseError, match="Unsupported language"):
         ParserEngine().parse(Path("main.java"), "java", "class Main {}")
+
+
+_JS_SOURCE = """\
+// top comment
+import { useState } from 'react';
+import DefaultExport from './Default';
+const fs = require('fs');
+
+export class Repository {
+    constructor() {
+        this.items = [];
+    }
+
+    get(id) {
+        return this.items.find(item => item.id === id);
+    }
+}
+
+export function scan(root) {
+    if (root) {
+        return root;
+    }
+    return null;
+}
+
+const double = (x) => x * 2;
+"""
+
+
+def test_javascript_parser_extracts_classes_methods_functions_and_arrows() -> None:
+    parsed = ParserEngine().parse(Path("repository.js"), "javascript", _JS_SOURCE)
+
+    assert [
+        (symbol.name, symbol.kind, symbol.qualified_name, symbol.line, symbol.end_line)
+        for symbol in parsed.symbols
+    ] == [
+        ("Repository", SymbolKind.CLASS, "Repository", 6, 14),
+        ("constructor", SymbolKind.METHOD, "Repository.constructor", 7, 9),
+        ("get", SymbolKind.METHOD, "Repository.get", 11, 13),
+        ("scan", SymbolKind.FUNCTION, "scan", 16, 21),
+        ("double", SymbolKind.FUNCTION, "double", 23, 23),
+    ]
+
+
+def test_javascript_parser_extracts_imports_and_requires() -> None:
+    parsed = ParserEngine().parse(Path("repository.js"), "javascript", _JS_SOURCE)
+
+    assert [item.name for item in parsed.imports] == ["react", "./Default", "fs"]
+
+
+def test_javascript_parser_extracts_line_comments() -> None:
+    parsed = ParserEngine().parse(Path("repository.js"), "javascript", _JS_SOURCE)
+
+    assert parsed.comments == ("top comment",)
+
+
+def test_javascript_parser_does_not_mistake_control_flow_for_methods() -> None:
+    parsed = ParserEngine().parse(Path("repository.js"), "javascript", _JS_SOURCE)
+
+    assert all(symbol.name not in {"if", "for", "while", "catch"} for symbol in parsed.symbols)
+
+
+def test_typescript_parser_ignores_type_annotations() -> None:
+    source = """\
+export class Greeter {
+    greet(name: string): string {
+        return `Hello, ${name}`;
+    }
+}
+
+const add = (a: number, b: number): number => a + b;
+"""
+    parsed = ParserEngine().parse(Path("greeter.ts"), "typescript", source)
+
+    assert [(symbol.name, symbol.kind, symbol.qualified_name) for symbol in parsed.symbols] == [
+        ("Greeter", SymbolKind.CLASS, "Greeter"),
+        ("greet", SymbolKind.METHOD, "Greeter.greet"),
+        ("add", SymbolKind.FUNCTION, "add"),
+    ]
+
+
+def test_javascript_parser_does_not_raise_on_malformed_input() -> None:
+    parsed = ParserEngine().parse(Path("broken.js"), "javascript", "function broken( {{{")
+
+    assert isinstance(parsed.symbols, tuple)

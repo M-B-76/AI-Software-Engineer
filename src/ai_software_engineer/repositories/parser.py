@@ -1,4 +1,5 @@
 import ast
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -121,6 +122,184 @@ class PythonParser(SourceParser):
         )
 
 
+_JS_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
+_JS_LINE_COMMENT = re.compile(r"//[^\n]*")
+_JS_STRING = re.compile(r"`(?:\\.|[^`\\])*`|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", re.DOTALL)
+
+_JS_FUNCTION_DECL = re.compile(
+    r"^[ \t]*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s+([A-Za-z_$][\w$]*)",
+    re.MULTILINE,
+)
+_JS_ARROW_CONST = re.compile(
+    r"^[ \t]*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*"
+    r"(?:async\s*)?\([^)]*\)\s*(?::[^=>{]+)?=>",
+    re.MULTILINE,
+)
+_JS_CLASS_DECL = re.compile(
+    r"^[ \t]*(?:export\s+)?(?:default\s+)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)",
+    re.MULTILINE,
+)
+_JS_METHOD_DECL = re.compile(
+    r"^[ \t]+(?:(?:public|private|protected|static|async|readonly|get|set)\s+)*"
+    r"([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?::[^={]+)?\{",
+    re.MULTILINE,
+)
+_JS_METHOD_EXCLUDED_NAMES = frozenset(
+    {"if", "for", "while", "switch", "catch", "function", "return", "do", "else", "with"}
+)
+_JS_IMPORT_STATEMENT = re.compile(
+    r"^[ \t]*import\s+(?:type\s+)?(?:[\w${},*\s]+from\s+)?['\"]([^'\"]+)['\"]",
+    re.MULTILINE,
+)
+_JS_REQUIRE_CALL = re.compile(r"require\(\s*['\"]([^'\"]+)['\"]\s*\)")
+
+
+def _mask(match: re.Match[str]) -> str:
+    return "".join(char if char == "\n" else "x" for char in match.group(0))
+
+
+def _mask_js_comments(source: str) -> str:
+    """Blanks out comments only, keeping string contents intact.
+
+    Used for import/require scanning, where the string content (the module
+    path) is exactly what needs to be read.
+    """
+    masked = _JS_BLOCK_COMMENT.sub(_mask, source)
+    return _JS_LINE_COMMENT.sub(_mask, masked)
+
+
+def _mask_js_noise(source: str) -> str:
+    """Blanks out comments and string contents while preserving length and
+    newlines, so character offsets (and therefore line numbers) stay valid
+    against the original source, but structural scanning (brace matching,
+    declaration patterns) isn't confused by braces or keywords inside them."""
+    masked = _mask_js_comments(source)
+    return _JS_STRING.sub(_mask, masked)
+
+
+def _line_at(text: str, index: int) -> int:
+    return text.count("\n", 0, index) + 1
+
+
+def _find_block_end_line(masked_source: str, from_index: int) -> int:
+    """Finds the line of the `{...}` block starting at or after from_index.
+
+    Falls back to the current line when there is no block body at all, e.g.
+    an arrow function expression like `const f = () => value;`.
+    """
+    length = len(masked_source)
+    index = from_index
+    while index < length and masked_source[index] not in "{;\n":
+        index += 1
+    if index >= length or masked_source[index] != "{":
+        return _line_at(masked_source, index)
+
+    depth = 0
+    while index < length:
+        char = masked_source[index]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return _line_at(masked_source, index)
+        index += 1
+    return _line_at(masked_source, length - 1)
+
+
+class JavaScriptParser(SourceParser):
+    """Heuristic, regex-based symbol/import extraction for JS and TS.
+
+    This is not a real parser: it has no grammar and cannot reject invalid
+    syntax, so it tolerates malformed input rather than raising ParseError.
+    It also does not model TypeScript-only constructs (interfaces, types,
+    generics, decorators) - those are simply not matched by any pattern.
+    """
+
+    language = "javascript"
+
+    def parse(self, path: Path, source: str) -> ParsedFile:
+        masked = _mask_js_noise(source)
+        comments_masked = _mask_js_comments(source)
+        symbols: list[Symbol] = []
+
+        class_ranges: list[tuple[int, int, str]] = []
+        for match in _JS_CLASS_DECL.finditer(masked):
+            start_line = _line_at(masked, match.start())
+            end_line = _find_block_end_line(masked, match.end())
+            name = match.group(1)
+            class_ranges.append((start_line, end_line, name))
+            symbols.append(
+                Symbol(name=name, kind=SymbolKind.CLASS, line=start_line, end_line=end_line, qualified_name=name)
+            )
+
+        for match in _JS_FUNCTION_DECL.finditer(masked):
+            start_line = _line_at(masked, match.start())
+            end_line = _find_block_end_line(masked, match.end())
+            name = match.group(1)
+            symbols.append(
+                Symbol(
+                    name=name, kind=SymbolKind.FUNCTION, line=start_line, end_line=end_line, qualified_name=name
+                )
+            )
+
+        for match in _JS_ARROW_CONST.finditer(masked):
+            start_line = _line_at(masked, match.start())
+            end_line = _find_block_end_line(masked, match.end())
+            name = match.group(1)
+            symbols.append(
+                Symbol(
+                    name=name, kind=SymbolKind.FUNCTION, line=start_line, end_line=end_line, qualified_name=name
+                )
+            )
+
+        for match in _JS_METHOD_DECL.finditer(masked):
+            name = match.group(1)
+            if name in _JS_METHOD_EXCLUDED_NAMES:
+                continue
+            start_line = _line_at(masked, match.start())
+            enclosing = next(
+                (cls for cls in class_ranges if cls[0] <= start_line <= cls[1]), None
+            )
+            if enclosing is None:
+                continue
+            end_line = _find_block_end_line(masked, match.end() - 1)
+            symbols.append(
+                Symbol(
+                    name=name,
+                    kind=SymbolKind.METHOD,
+                    line=start_line,
+                    end_line=end_line,
+                    qualified_name=f"{enclosing[2]}.{name}",
+                )
+            )
+
+        symbols.sort(key=lambda symbol: symbol.line)
+
+        imports: list[Import] = []
+        for match in _JS_IMPORT_STATEMENT.finditer(comments_masked):
+            imports.append(Import(name=match.group(1), alias=None, line=_line_at(comments_masked, match.start())))
+        for match in _JS_REQUIRE_CALL.finditer(comments_masked):
+            imports.append(Import(name=match.group(1), alias=None, line=_line_at(comments_masked, match.start())))
+
+        comments = tuple(
+            line.strip()[2:].strip()
+            for line in source.splitlines()
+            if line.strip().startswith("//")
+        )
+        return ParsedFile(
+            path=path,
+            language=self.language,
+            symbols=tuple(symbols),
+            imports=tuple(imports),
+            comments=comments,
+        )
+
+
+class TypeScriptParser(JavaScriptParser):
+    language = "typescript"
+
+
 def _symbol_from_node(
     node: ast.AST,
     kind: SymbolKind,
@@ -137,7 +316,11 @@ def _symbol_from_node(
 
 
 class ParserEngine:
-    _parsers: dict[str, SourceParser] = {"python": PythonParser()}
+    _parsers: dict[str, SourceParser] = {
+        "python": PythonParser(),
+        "javascript": JavaScriptParser(),
+        "typescript": TypeScriptParser(),
+    }
 
     def parse(self, path: Path, language: str, source: str) -> ParsedFile:
         try:
