@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from ai_software_engineer.api.chat import create_chat_router
+from ai_software_engineer.api.error_handling import handle_unhandled_exception
 from ai_software_engineer.api.explorer import create_explorer_router
 from ai_software_engineer.api.graph import create_graph_router
 from ai_software_engineer.api.maintenance import create_maintenance_router
@@ -43,6 +44,7 @@ rate_limiter = RateLimiter(
     default=(300, 60),
 )
 app.add_middleware(RateLimitMiddleware, limiter=rate_limiter)
+app.add_exception_handler(Exception, handle_unhandled_exception)
 app.include_router(repositories_router)
 app.include_router(create_retrieval_router(repository_service))
 app.include_router(create_explorer_router(repository_service))
