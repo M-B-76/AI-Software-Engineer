@@ -61,6 +61,17 @@ def test_indexer_resolves_the_default_branch_via_ls_remote(tmp_path: Path) -> No
     assert [file.path for file in snapshot.parsed_files] == [Path("service.py")]
 
 
+def test_indexer_reuses_unchanged_files_on_reindex(tmp_path: Path) -> None:
+    origin = _init_local_repository(tmp_path)
+    indexer = RepositoryIndexer(tmp_path / "repositories")
+    repository_id = uuid4()
+
+    first = indexer.index(repository_id, origin.as_uri(), "main")
+    second = indexer.index(repository_id, origin.as_uri(), "main", previous_snapshot=first)
+
+    assert second.parsed_files[0] is first.parsed_files[0]
+
+
 def test_indexer_rejects_a_clone_over_the_size_limit(tmp_path: Path) -> None:
     origin = _init_local_repository(tmp_path)
     destination_root = tmp_path / "repositories"

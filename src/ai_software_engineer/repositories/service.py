@@ -249,7 +249,12 @@ class RepositoryService:
             self._set_job_status(repository.id, job_id, RepositoryStatus.INDEXING)
         try:
             snapshot = self._indexer.index(
-                repository.id, str(repository.source_url), ref, include_patterns, exclude_patterns
+                repository.id,
+                str(repository.source_url),
+                ref,
+                include_patterns,
+                exclude_patterns,
+                previous_snapshot=self._snapshots.get(repository.id),
             )
         except Exception as error:  # noqa: BLE001 - any failure here must still mark the job
             # failed rather than leave it stuck in "indexing" forever: this

@@ -25,7 +25,10 @@ class _BlockingIndexer:
         self.release = threading.Event()
         self.started = threading.Event()
 
-    def index(self, repository_id: UUID, source_url: str, ref: str, include_patterns=(), exclude_patterns=()):
+    def index(
+        self, repository_id: UUID, source_url: str, ref: str,
+        include_patterns=(), exclude_patterns=(), previous_snapshot=None,
+    ):
         self.started.set()
         self.release.wait(timeout=5)
         return RepositoryIngestion().ingest(str(repository_id), self._tmp_path)

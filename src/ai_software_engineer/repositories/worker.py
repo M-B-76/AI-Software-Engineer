@@ -36,6 +36,7 @@ class RepositoryIndexer:
         ref: str,
         include_patterns: tuple[str, ...] = (),
         exclude_patterns: tuple[str, ...] = (),
+        previous_snapshot: RepositorySnapshot | None = None,
     ) -> RepositorySnapshot:
         destination = self._storage_root / str(repository_id)
         self._storage_root.mkdir(parents=True, exist_ok=True)
@@ -74,7 +75,9 @@ class RepositoryIndexer:
                 f"({clone_size / (1024 * 1024):.0f}MB, limit "
                 f"{self._max_clone_bytes / (1024 * 1024):.0f}MB)"
             )
-        return self._ingestion.ingest(str(repository_id), destination, include_patterns, exclude_patterns)
+        return self._ingestion.ingest(
+            str(repository_id), destination, include_patterns, exclude_patterns, previous_snapshot
+        )
 
     def _resolve_ref(self, source_url: str, ref: str) -> str:
         if ref != "default":
