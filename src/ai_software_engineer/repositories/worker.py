@@ -3,6 +3,7 @@ import subprocess
 from pathlib import Path
 from uuid import UUID
 
+from .fs_utils import clear_readonly_and_retry
 from .snapshot import RepositoryIngestion, RepositorySnapshot
 
 
@@ -30,7 +31,7 @@ class RepositoryIndexer:
         destination = self._storage_root / str(repository_id)
         self._storage_root.mkdir(parents=True, exist_ok=True)
         if destination.exists():
-            shutil.rmtree(destination)
+            shutil.rmtree(destination, onerror=clear_readonly_and_retry)
         branch = self._resolve_ref(source_url, ref)
         try:
             subprocess.run(

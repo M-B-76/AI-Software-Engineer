@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, status
 
 from ai_software_engineer.repositories.models import (
+    IndexJobRecord,
     IndexRequest,
     IndexStatus,
     Repository,
@@ -63,5 +64,13 @@ def index_repository(repository_id: UUID, request: IndexRequest) -> IndexStatus:
 def get_index_status(repository_id: UUID) -> IndexStatus:
     try:
         return repository_service.index_status(repository_id)
+    except RepositoryNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Repository not found") from error
+
+
+@router.get("/{repository_id}/jobs", response_model=tuple[IndexJobRecord, ...])
+def get_job_history(repository_id: UUID) -> tuple[IndexJobRecord, ...]:
+    try:
+        return repository_service.job_history(repository_id)
     except RepositoryNotFoundError as error:
         raise HTTPException(status_code=404, detail="Repository not found") from error

@@ -1,8 +1,8 @@
 import logging
 import os
 import shutil
-import stat
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
 from uuid import UUID, uuid4
@@ -12,20 +12,23 @@ from ai_software_engineer.repositories.snapshot import (
     RepositorySnapshot,
 )
 
-from .models import IndexStatus, Repository, RepositoryCreate, RepositoryStatus
+from .fs_utils import clear_readonly_and_retry
+from .models import (
+    IndexJobRecord,
+    IndexStatus,
+    Repository,
+    RepositoryCreate,
+    RepositoryStatus,
+)
 from .store import RepositoryStore
-from .worker import IndexingError, RepositoryIndexer
+from .worker import RepositoryIndexer
 
 logger = logging.getLogger(__name__)
 
 _DATA_ROOT = Path(os.environ.get("AI_SOFTWARE_ENGINEER_DATA_DIR", ".data"))
-
-
-def _clear_readonly_and_retry(func, path, exc_info) -> None:
-    """shutil.rmtree error handler: git marks packed object files read-only,
-    which raises PermissionError on Windows when rmtree tries to unlink them."""
-    os.chmod(path, stat.S_IWRITE)
-    func(path)
+# Bounds in-memory job history per repository so repeatedly re-indexing the
+# same repository doesn't grow this list without limit.
+_MAX_JOB_HISTORY = 20
 
 
 class RepositoryNotFoundError(LookupError):
@@ -43,6 +46,7 @@ class RepositoryService:
         self._snapshots: dict[UUID, RepositorySnapshot] = {}
         self._index_errors: dict[UUID, str] = {}
         self._index_jobs: dict[UUID, UUID] = {}
+        self._job_history: dict[UUID, list[IndexJobRecord]] = {}
         self._lock = Lock()
         self._executor = ThreadPoolExecutor(max_workers=2)
         self._indexer = RepositoryIndexer(storage_root)
@@ -56,6 +60,16 @@ class RepositoryService:
                 self._index_errors[repository.id] = error
             if job_id is not None:
                 self._index_jobs[repository.id] = job_id
+            if repository.status in (RepositoryStatus.QUEUED, RepositoryStatus.INDEXING):
+                # A job whose status is still queued/indexing when the
+                # service restarts means the process running it is gone -
+                # nothing will ever resume it, so leaving the status as-is
+                # would show a permanently stale "indexing" state.
+                interrupted_error = "Indexing was interrupted by a service restart"
+                self._index_errors[repository.id] = interrupted_error
+                repository = repository.model_copy(update={"status": RepositoryStatus.FAILED})
+                self._repositories[repository.id] = repository
+                self._store.save(repository, ref, interrupted_error, job_id)
             if repository.status is RepositoryStatus.READY:
                 clone_root = storage_root / str(repository.id)
                 if clone_root.is_dir():
@@ -99,10 +113,11 @@ class RepositoryService:
         self._index_refs.pop(repository_id, None)
         self._index_errors.pop(repository_id, None)
         self._index_jobs.pop(repository_id, None)
+        self._job_history.pop(repository_id, None)
         self._snapshots.pop(repository_id, None)
         clone_root = self._storage_root / str(repository_id)
         if clone_root.exists():
-            shutil.rmtree(clone_root, onerror=_clear_readonly_and_retry)
+            shutil.rmtree(clone_root, onerror=clear_readonly_and_retry)
         logger.info("repository deleted", extra={"repository_id": str(repository_id)})
 
     def start_indexing(
@@ -120,6 +135,16 @@ class RepositoryService:
         self._index_jobs[repository_id] = job_id
         self._index_errors.pop(repository_id, None)
         self._store.save(indexing_repository, ref, job_id=job_id)
+        history = self._job_history.setdefault(repository_id, [])
+        history.append(
+            IndexJobRecord(
+                job_id=job_id,
+                ref=ref,
+                status=RepositoryStatus.QUEUED,
+                started_at=datetime.now(timezone.utc),
+            )
+        )
+        del history[:-_MAX_JOB_HISTORY]
         logger.info(
             "indexing queued",
             extra={"repository_id": str(repository_id), "ref": ref, "job_id": str(job_id)},
@@ -147,19 +172,27 @@ class RepositoryService:
                 update={"status": RepositoryStatus.INDEXING}
             )
             self._store.save(self._repositories[repository.id], ref, job_id=job_id)
+            self._set_job_status(repository.id, job_id, RepositoryStatus.INDEXING)
         try:
             snapshot = self._indexer.index(
                 repository.id, str(repository.source_url), ref, include_patterns, exclude_patterns
             )
-        except IndexingError as error:
+        except Exception as error:  # noqa: BLE001 - any failure here must still mark the job
+            # failed rather than leave it stuck in "indexing" forever: this
+            # runs on a background thread whose return value nobody awaits,
+            # so an uncaught exception would otherwise vanish silently.
             with self._lock:
                 self._index_errors[repository.id] = str(error)
                 failed = repository.model_copy(update={"status": RepositoryStatus.FAILED})
                 self._repositories[repository.id] = failed
                 self._store.save(failed, ref, str(error), job_id)
+                self._set_job_status(
+                    repository.id, job_id, RepositoryStatus.FAILED, error=str(error), finished=True
+                )
             logger.warning(
                 "indexing failed",
                 extra={"repository_id": str(repository.id), "job_id": str(job_id), "error": str(error)},
+                exc_info=error,
             )
             return
         with self._lock:
@@ -167,10 +200,32 @@ class RepositoryService:
             ready = repository.model_copy(update={"status": RepositoryStatus.READY})
             self._repositories[repository.id] = ready
             self._store.save(ready, ref, job_id=job_id)
+            self._set_job_status(repository.id, job_id, RepositoryStatus.READY, finished=True)
         logger.info(
             "indexing completed",
             extra={"repository_id": str(repository.id), "job_id": str(job_id)},
         )
+
+    def _set_job_status(
+        self,
+        repository_id: UUID,
+        job_id: UUID,
+        status: RepositoryStatus,
+        error: str | None = None,
+        finished: bool = False,
+    ) -> None:
+        """Updates the job-history record in place. Must be called while
+        holding self._lock."""
+        for index, record in enumerate(self._job_history.get(repository_id, [])):
+            if record.job_id == job_id:
+                self._job_history[repository_id][index] = record.model_copy(
+                    update={
+                        "status": status,
+                        "error": error,
+                        "finished_at": datetime.now(timezone.utc) if finished else None,
+                    }
+                )
+                break
 
     def index_status(self, repository_id: UUID) -> IndexStatus:
         repository = self.get(repository_id)
@@ -181,6 +236,11 @@ class RepositoryService:
             ref=self._index_refs.get(repository_id),
             error=self._index_errors.get(repository_id),
         )
+
+    def job_history(self, repository_id: UUID) -> tuple[IndexJobRecord, ...]:
+        self.get(repository_id)
+        records = self._job_history.get(repository_id, [])
+        return tuple(sorted(records, key=lambda record: record.started_at, reverse=True))
 
     def attach_snapshot(
         self, repository_id: UUID, snapshot: RepositorySnapshot

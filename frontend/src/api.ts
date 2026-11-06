@@ -31,6 +31,15 @@ export type IndexStatus = {
   error: string | null;
 };
 
+export type IndexJobRecord = {
+  job_id: string;
+  ref: string;
+  status: "registered" | "queued" | "indexing" | "ready" | "failed";
+  started_at: string;
+  finished_at: string | null;
+  error: string | null;
+};
+
 export type FileEntry = {
   path: string;
   kind: string;
@@ -146,6 +155,15 @@ export function getIndexStatus(
 ): Promise<IndexStatus> {
   return requestJson<IndexStatus>(
     `${apiBaseUrl}/repositories/${repositoryId}/index`,
+  );
+}
+
+export function getJobHistory(
+  apiBaseUrl: string,
+  repositoryId: string,
+): Promise<IndexJobRecord[]> {
+  return requestJson<IndexJobRecord[]>(
+    `${apiBaseUrl}/repositories/${repositoryId}/jobs`,
   );
 }
 

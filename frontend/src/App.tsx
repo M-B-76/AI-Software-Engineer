@@ -10,10 +10,12 @@ import {
   deleteRepository,
   getGraph,
   getIndexStatus,
+  getJobHistory,
   getRepositoryStats,
   GraphNode,
   GraphResponse,
   indexRepository,
+  IndexJobRecord,
   listDependencies,
   listFiles,
   listRepositories,
@@ -76,6 +78,7 @@ export function App() {
   const [symbols, setSymbols] = useState<SymbolEntry[]>([]);
   const [dependencies, setDependencies] = useState<DependencyEntry[]>([]);
   const [stats, setStats] = useState<RepositoryStats | null>(null);
+  const [jobHistory, setJobHistory] = useState<IndexJobRecord[]>([]);
   const [explorerView, setExplorerView] = useState<"tree" | "symbols">("tree");
   const [graphData, setGraphData] = useState<GraphResponse | null>(null);
   const [graphDepth, setGraphDepth] = useState(1);
@@ -365,6 +368,11 @@ export function App() {
       .catch((requestError) => {
         setError(requestError instanceof Error ? requestError.message : "Could not load repository stats");
       });
+    void getJobHistory(apiBaseUrl, repositoryId)
+      .then(setJobHistory)
+      .catch((requestError) => {
+        setError(requestError instanceof Error ? requestError.message : "Could not load indexing history");
+      });
     void loadGraph(undefined, 1, new Set(GRAPH_ENTITY_KINDS));
   }, [repositoryId, indexStatus]);
 
@@ -631,6 +639,44 @@ export function App() {
                   ))}
                 </div>
               )}
+            </section>
+          )}
+
+          {jobHistory.length > 0 && (
+            <section className="job-history-panel">
+              <div className="intro">
+                <p className="eyebrow">INDEXING HISTORY</p>
+                <h2>Past indexing jobs</h2>
+              </div>
+              <table className="job-history-table">
+                <thead>
+                  <tr>
+                    <th>Ref</th>
+                    <th>Status</th>
+                    <th>Started</th>
+                    <th>Duration</th>
+                    <th>Error</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {jobHistory.map((job) => (
+                    <tr key={job.job_id} className={`job-row job-${job.status}`}>
+                      <td>{job.ref}</td>
+                      <td>{job.status}</td>
+                      <td>{new Date(job.started_at).toLocaleString()}</td>
+                      <td>
+                        {job.finished_at
+                          ? `${(
+                              (new Date(job.finished_at).getTime() - new Date(job.started_at).getTime()) /
+                              1000
+                            ).toFixed(1)}s`
+                          : "—"}
+                      </td>
+                      <td>{job.error ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </section>
           )}
 

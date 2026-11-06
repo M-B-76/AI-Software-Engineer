@@ -40,3 +40,12 @@ class IndexStatus(BaseModel):
     status: RepositoryStatus
     ref: str | None = None
     error: str | None = None
+
+
+class IndexJobRecord(BaseModel):
+    job_id: UUID
+    ref: str
+    status: RepositoryStatus
+    started_at: datetime
+    finished_at: datetime | None = None
+    error: str | None = None

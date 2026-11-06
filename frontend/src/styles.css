@@ -112,6 +112,13 @@ input:focus { border-color: #6d83a6; box-shadow: 0 0 0 3px #6d83a622; }
 .parse-failure { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; color: #ffaaa5; font-size: 12px; }
 .parse-failure strong { color: #ffaaa5; font-weight: 600; }
 .parse-failure span { color: #e4a0a0; text-align: right; }
+.job-history-panel { margin-bottom: 28px; border: 1px solid #263244; border-radius: 9px; background: #101722; padding: 24px; }
+.job-history-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.job-history-table th { text-align: left; color: #8191aa; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 6px 10px; border-bottom: 1px solid #202938; }
+.job-history-table td { padding: 8px 10px; border-bottom: 1px solid #1a222f; color: #dce5f2; }
+.job-row.job-ready td:nth-child(2) { color: #8ed6bd; }
+.job-row.job-failed td:nth-child(2) { color: #ffaaa5; }
+.job-row.job-indexing td:nth-child(2), .job-row.job-queued td:nth-child(2) { color: #e8c37a; }
 .chat { margin-bottom: 28px; border: 1px solid #263244; border-radius: 9px; background: #101722; padding: 24px; }
 .chat-messages { display: grid; gap: 12px; max-height: 360px; margin-bottom: 16px; overflow-y: auto; }
 .chat-bubble { border: 1px solid #202938; border-radius: 8px; padding: 10px 14px; background: #0c121c; }
