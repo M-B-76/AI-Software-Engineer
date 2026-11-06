@@ -158,6 +158,16 @@ export function getIndexStatus(
   );
 }
 
+export function cancelIndexing(
+  apiBaseUrl: string,
+  repositoryId: string,
+): Promise<IndexStatus> {
+  return requestJson<IndexStatus>(
+    `${apiBaseUrl}/repositories/${repositoryId}/index`,
+    { method: "DELETE" },
+  );
+}
+
 export function getJobHistory(
   apiBaseUrl: string,
   repositoryId: string,

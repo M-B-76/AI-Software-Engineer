@@ -33,6 +33,7 @@ input:focus { border-color: #6d83a6; box-shadow: 0 0 0 3px #6d83a622; }
 .index-form { display: grid; gap: 10px; margin-top: 28px; padding-top: 22px; border-top: 1px solid #202938; }
 .index-form button { border: 1px solid #39556b; border-radius: 6px; padding: 9px; color: #b9e7d5; background: #142a2c; cursor: pointer; font-size: 12px; font-weight: 700; }
 .index-form button:disabled { cursor: not-allowed; opacity: .55; }
+.index-form button.cancel-indexing { border-color: #6b3939; color: #e7b9b9; background: #2a1414; }
 .index-status { color: #718198; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
 .repository-list { display: grid; gap: 7px; margin-top: 34px; }
 .muted { color: #718198; font-size: 12px; }

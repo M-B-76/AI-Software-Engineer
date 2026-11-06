@@ -41,11 +41,17 @@ class IndexingInProgressError(RuntimeError):
     them race on the same clone directory."""
 
 
+class NoActiveIndexingJobError(RuntimeError):
+    """Raised when cancellation is requested for a repository that has no
+    queued or running job."""
+
+
 class RepositoryService:
     def __init__(
         self,
         storage_root: Path = _DATA_ROOT / "repositories",
         database_path: Path = _DATA_ROOT / "repositories.sqlite3",
+        indexer: RepositoryIndexer | None = None,
     ) -> None:
         self._repositories: dict[UUID, Repository] = {}
         self._index_refs: dict[UUID, str] = {}
@@ -53,9 +59,16 @@ class RepositoryService:
         self._index_errors: dict[UUID, str] = {}
         self._index_jobs: dict[UUID, UUID] = {}
         self._job_history: dict[UUID, list[IndexJobRecord]] = {}
+        # Job ids cancelled while their background thread was already past
+        # the point of no return (mid-clone) - checked before that thread
+        # writes any final status, so a cancelled job can never clobber a
+        # newer one. subprocess.run can't be preempted from here, so the
+        # underlying git process may keep running until it finishes on its
+        # own; only its result is discarded.
+        self._cancelled_jobs: set[UUID] = set()
         self._lock = Lock()
         self._executor = ThreadPoolExecutor(max_workers=2)
-        self._indexer = RepositoryIndexer(storage_root)
+        self._indexer = indexer or RepositoryIndexer(storage_root)
         self._storage_root = storage_root
         self._store = RepositoryStore(database_path)
         for repository, ref, error, job_id in self._store.list():
@@ -169,6 +182,38 @@ class RepositoryService:
             ref=ref,
         )
 
+    def cancel_indexing(self, repository_id: UUID) -> IndexStatus:
+        repository = self.get(repository_id)
+        if repository.status not in (RepositoryStatus.QUEUED, RepositoryStatus.INDEXING):
+            raise NoActiveIndexingJobError(
+                f"Repository {repository_id} has no active indexing job to cancel"
+            )
+        with self._lock:
+            job_id = self._index_jobs.get(repository_id)
+            if job_id is not None:
+                self._cancelled_jobs.add(job_id)
+            error = "Cancelled by user"
+            self._index_errors[repository_id] = error
+            cancelled = repository.model_copy(update={"status": RepositoryStatus.FAILED})
+            self._repositories[repository_id] = cancelled
+            ref = self._index_refs.get(repository_id)
+            self._store.save(cancelled, ref, error, job_id)
+            if job_id is not None:
+                self._set_job_status(
+                    repository_id, job_id, RepositoryStatus.FAILED, error=error, finished=True
+                )
+        logger.info(
+            "indexing cancelled",
+            extra={"repository_id": str(repository_id), "job_id": str(job_id)},
+        )
+        return IndexStatus(
+            repository_id=repository_id,
+            job_id=job_id,
+            status=RepositoryStatus.FAILED,
+            ref=ref,
+            error=error,
+        )
+
     def _run_indexing(
         self,
         repository: Repository,
@@ -178,6 +223,8 @@ class RepositoryService:
         exclude_patterns: tuple[str, ...] = (),
     ) -> None:
         with self._lock:
+            if self._was_cancelled(job_id):
+                return
             self._repositories[repository.id] = repository.model_copy(
                 update={"status": RepositoryStatus.INDEXING}
             )
@@ -192,6 +239,8 @@ class RepositoryService:
             # runs on a background thread whose return value nobody awaits,
             # so an uncaught exception would otherwise vanish silently.
             with self._lock:
+                if self._was_cancelled(job_id):
+                    return
                 self._index_errors[repository.id] = str(error)
                 failed = repository.model_copy(update={"status": RepositoryStatus.FAILED})
                 self._repositories[repository.id] = failed
@@ -206,6 +255,8 @@ class RepositoryService:
             )
             return
         with self._lock:
+            if self._was_cancelled(job_id):
+                return
             self._snapshots[repository.id] = snapshot
             ready = repository.model_copy(update={"status": RepositoryStatus.READY})
             self._repositories[repository.id] = ready
@@ -215,6 +266,15 @@ class RepositoryService:
             "indexing completed",
             extra={"repository_id": str(repository.id), "job_id": str(job_id)},
         )
+
+    def _was_cancelled(self, job_id: UUID) -> bool:
+        """Checks and clears a job's cancellation flag in one step. Must be
+        called while holding self._lock. set.discard() is silent either way,
+        so membership has to be checked before removing it."""
+        if job_id in self._cancelled_jobs:
+            self._cancelled_jobs.discard(job_id)
+            return True
+        return False
 
     def _set_job_status(
         self,

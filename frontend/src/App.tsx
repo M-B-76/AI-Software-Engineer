@@ -8,6 +8,7 @@ import {
   Evidence,
   createRepository,
   deleteRepository,
+  cancelIndexing,
   getGraph,
   getIndexStatus,
   getJobHistory,
@@ -66,6 +67,7 @@ export function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const [isIndexing, setIsIndexing] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [selectedFile, setSelectedFile] = useState<FileContent | null>(null);
   const [highlightedLines, setHighlightedLines] = useState<[number, number] | null>(null);
@@ -203,6 +205,26 @@ export function App() {
       setIsIndexing(false);
     }
 
+  }
+
+  async function cancelIndexingJob() {
+    if (!repositoryId.trim()) return;
+    setError(null);
+    setIsCancelling(true);
+    try {
+      const status = await cancelIndexing(apiBaseUrl, repositoryId.trim());
+      setIndexStatus(status.status);
+      if (status.error) setError(status.error);
+      setRepositories((current) =>
+        current.map((repository) =>
+          repository.id === repositoryId ? { ...repository, status: status.status } : repository,
+        ),
+      );
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not cancel indexing");
+    } finally {
+      setIsCancelling(false);
+    }
   }
 
   async function removeRepository(repository: Repository) {
@@ -505,6 +527,11 @@ export function App() {
             <button type="submit" disabled={isIndexing || !repositoryId.trim()}>
               {isIndexing ? "Queueing..." : "Queue indexing"}
             </button>
+            {(indexStatus === "queued" || indexStatus === "indexing") && (
+              <button type="button" className="cancel-indexing" disabled={isCancelling} onClick={() => void cancelIndexingJob()}>
+                {isCancelling ? "Cancelling..." : "Cancel indexing"}
+              </button>
+            )}
             <span className="index-status">Status: {indexStatus}</span>
           </form>
           <label>

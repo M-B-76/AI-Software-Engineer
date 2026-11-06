@@ -11,6 +11,7 @@ from ai_software_engineer.repositories.models import (
 )
 from ai_software_engineer.repositories.service import (
     IndexingInProgressError,
+    NoActiveIndexingJobError,
     RepositoryNotFoundError,
     RepositoryService,
 )
@@ -69,6 +70,16 @@ def get_index_status(repository_id: UUID) -> IndexStatus:
         return repository_service.index_status(repository_id)
     except RepositoryNotFoundError as error:
         raise HTTPException(status_code=404, detail="Repository not found") from error
+
+
+@router.delete("/{repository_id}/index", response_model=IndexStatus)
+def cancel_indexing(repository_id: UUID) -> IndexStatus:
+    try:
+        return repository_service.cancel_indexing(repository_id)
+    except RepositoryNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Repository not found") from error
+    except NoActiveIndexingJobError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @router.get("/{repository_id}/jobs", response_model=tuple[IndexJobRecord, ...])
