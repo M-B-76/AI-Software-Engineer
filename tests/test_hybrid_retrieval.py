@@ -85,6 +85,55 @@ def test_hybrid_retrieval_falls_back_to_raw_terms_for_an_all_stopword_query(
     assert isinstance(results, tuple)
 
 
+def test_hybrid_retrieval_filters_by_path_prefix(tmp_path: Path) -> None:
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    (tmp_path / "a" / "service.py").write_text(
+        "class Service:\n    def run(self):\n        pass\n", encoding="utf-8"
+    )
+    (tmp_path / "b" / "service.py").write_text(
+        "class Service:\n    def run(self):\n        pass\n", encoding="utf-8"
+    )
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+    chunks = SourceChunker().chunk(snapshot)
+    retriever = HybridRetriever(snapshot, chunks, InMemoryVectorStore(LocalHashEmbeddingProvider()))
+
+    results = retriever.retrieve("Service run", limit=10, path_prefix="a/")
+
+    assert results
+    assert all(result.chunk.metadata.path.as_posix().startswith("a/") for result in results)
+
+
+def test_hybrid_retrieval_filters_by_language(tmp_path: Path) -> None:
+    (tmp_path / "service.py").write_text(
+        "class Service:\n    def run(self):\n        pass\n", encoding="utf-8"
+    )
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+    chunks = SourceChunker().chunk(snapshot)
+    retriever = HybridRetriever(snapshot, chunks, InMemoryVectorStore(LocalHashEmbeddingProvider()))
+
+    results = retriever.retrieve("Service run", limit=10, language="javascript")
+
+    assert results == ()
+
+
+def test_hybrid_retrieval_symbols_only_excludes_whole_file_chunks(tmp_path: Path) -> None:
+    (tmp_path / "service.py").write_text(
+        "class Service:\n    def run(self):\n        pass\n", encoding="utf-8"
+    )
+    (tmp_path / "README.md").write_text(
+        "# Service\nThe Service class handles the run loop.\n", encoding="utf-8"
+    )
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+    chunks = SourceChunker().chunk(snapshot)
+    retriever = HybridRetriever(snapshot, chunks, InMemoryVectorStore(LocalHashEmbeddingProvider()))
+
+    results = retriever.retrieve("Service run", limit=10, symbols_only=True)
+
+    assert results
+    assert all(result.chunk.metadata.symbol is not None for result in results)
+
+
 def test_hybrid_retrieval_validates_query_and_limit(tmp_path: Path) -> None:
     (tmp_path / "service.py").write_text("def run():\n    pass\n", encoding="utf-8")
     snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)

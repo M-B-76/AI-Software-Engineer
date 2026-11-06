@@ -50,21 +50,42 @@ class HybridRetriever:
         self._vector_store = vector_store
         self._vector_store.upsert(chunks)
 
-    def retrieve(self, query: str, limit: int = 10) -> tuple[Evidence, ...]:
+    def retrieve(
+        self,
+        query: str,
+        limit: int = 10,
+        path_prefix: str | None = None,
+        language: str | None = None,
+        symbols_only: bool = False,
+    ) -> tuple[Evidence, ...]:
         if not query.strip():
             raise ValueError("Query must not be empty")
         if limit < 1:
             raise ValueError("Retrieval limit must be positive")
 
+        def matches_filters(chunk: SourceChunk) -> bool:
+            if path_prefix and not chunk.metadata.path.as_posix().startswith(path_prefix):
+                return False
+            if language and chunk.metadata.language != language:
+                return False
+            if symbols_only and chunk.metadata.symbol is None:
+                return False
+            return True
+
+        scoped_chunks = tuple(chunk for chunk in self._chunks if matches_filters(chunk))
+        scoped_ids = {chunk.id for chunk in scoped_chunks}
+
         candidates: dict[str, dict[str, float | set[str]]] = {}
         for result in self._vector_store.search(
             query, limit=max(limit * 3, 10), repository_id=self._snapshot.repository_id
         ):
+            if result.chunk.id not in scoped_ids:
+                continue
             self._add(candidates, result.chunk, max(0.0, min(result.score, 1.0)), "semantic")
 
         raw_terms = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_.]*", query.lower()))
         terms = raw_terms - _STOPWORDS or raw_terms
-        for chunk in self._chunks:
+        for chunk in scoped_chunks:
             content = chunk.content.lower()
             content_terms = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_.]*", content))
             exact_matches = len(terms & content_terms)
@@ -93,7 +114,7 @@ class HybridRetriever:
         dependency_terms = {term for term in terms if len(term) >= 4}
         for dependency in self._snapshot.index.dependencies.all():
             if any(term in dependency.target.lower() for term in dependency_terms):
-                for chunk in self._chunks:
+                for chunk in scoped_chunks:
                     if chunk.metadata.path == dependency.source:
                         self._add(candidates, chunk, 1.0, "dependency")
 

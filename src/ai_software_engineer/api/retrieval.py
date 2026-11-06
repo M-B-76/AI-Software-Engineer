@@ -13,6 +13,9 @@ from ai_software_engineer.retrieval.retriever_cache import get_or_build_retrieva
 class RetrievalRequest(BaseModel):
     query: str = Field(min_length=1)
     limit: int = Field(default=10, ge=1, le=100)
+    path_prefix: str | None = Field(default=None, max_length=1024)
+    language: str | None = Field(default=None, max_length=64)
+    symbols_only: bool = False
 
 
 class EvidenceResponse(BaseModel):
@@ -49,7 +52,13 @@ def create_retrieval_router(repository_service: RepositoryService) -> APIRouter:
             ) from error
 
         _, retriever = get_or_build_retrieval(snapshot)
-        evidence = retriever.retrieve(request.query, request.limit)
+        evidence = retriever.retrieve(
+            request.query,
+            request.limit,
+            path_prefix=request.path_prefix,
+            language=request.language,
+            symbols_only=request.symbols_only,
+        )
         return RetrievalResponse(
             repository_id=repository_id,
             query=request.query,
