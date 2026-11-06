@@ -52,7 +52,9 @@ def delete_repository(repository_id: UUID) -> None:
 )
 def index_repository(repository_id: UUID, request: IndexRequest) -> IndexStatus:
     try:
-        return repository_service.start_indexing(repository_id, request.ref)
+        return repository_service.start_indexing(
+            repository_id, request.ref, request.include_patterns, request.exclude_patterns
+        )
     except RepositoryNotFoundError as error:
         raise HTTPException(status_code=404, detail="Repository not found") from error
 

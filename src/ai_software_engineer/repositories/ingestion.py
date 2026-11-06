@@ -1,3 +1,4 @@
+import fnmatch
 from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
@@ -91,7 +92,12 @@ class RepositoryScanner:
         self._detector = detector or LanguageDetector()
         self._classifier = classifier or FileClassifier()
 
-    def scan(self, root: Path) -> ScanResult:
+    def scan(
+        self,
+        root: Path,
+        include_patterns: tuple[str, ...] = (),
+        exclude_patterns: tuple[str, ...] = (),
+    ) -> ScanResult:
         if not root.is_dir():
             raise NotADirectoryError(root)
 
@@ -101,10 +107,18 @@ class RepositoryScanner:
                 part in self._ignored_directories for part in path.parts
             ):
                 continue
+            relative = path.relative_to(root)
+            relative_posix = relative.as_posix()
+            if include_patterns and not any(
+                fnmatch.fnmatch(relative_posix, pattern) for pattern in include_patterns
+            ):
+                continue
+            if any(fnmatch.fnmatch(relative_posix, pattern) for pattern in exclude_patterns):
+                continue
             language = self._detector.detect(path)
             files.append(
                 ScannedFile(
-                    path=path.relative_to(root),
+                    path=relative,
                     language=language,
                     kind=self._classifier.classify(path, language),
                 )

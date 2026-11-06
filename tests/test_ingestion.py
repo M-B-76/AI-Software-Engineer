@@ -39,6 +39,27 @@ def test_scanner_ignores_generated_and_dependency_directories(tmp_path: Path) ->
     assert [file.path.as_posix() for file in result.files] == ["main.go"]
 
 
+def test_scanner_applies_exclude_patterns(tmp_path: Path) -> None:
+    (tmp_path / "vendor").mkdir()
+    (tmp_path / "vendor" / "lib.py").write_text("", encoding="utf-8")
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+    (tmp_path / "bundle.min.js").write_text("", encoding="utf-8")
+
+    result = RepositoryScanner().scan(tmp_path, exclude_patterns=("vendor/*", "*.min.js"))
+
+    assert [file.path.as_posix() for file in result.files] == ["main.py"]
+
+
+def test_scanner_applies_include_patterns(tmp_path: Path) -> None:
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+    (tmp_path / "README.md").write_text("", encoding="utf-8")
+    (tmp_path / "notes.txt").write_text("", encoding="utf-8")
+
+    result = RepositoryScanner().scan(tmp_path, include_patterns=("*.py", "*.md"))
+
+    assert {file.path.as_posix() for file in result.files} == {"main.py", "README.md"}
+
+
 def test_scanner_requires_a_directory(tmp_path: Path) -> None:
     file_path = tmp_path / "file.py"
     file_path.write_text("", encoding="utf-8")

@@ -37,8 +37,14 @@ class RepositoryIngestion:
         self._parser = parser or ParserEngine()
         self._graph_builder = graph_builder or KnowledgeGraphBuilder()
 
-    def ingest(self, repository_id: str, root: Path) -> RepositorySnapshot:
-        scan = self._scanner.scan(root)
+    def ingest(
+        self,
+        repository_id: str,
+        root: Path,
+        include_patterns: tuple[str, ...] = (),
+        exclude_patterns: tuple[str, ...] = (),
+    ) -> RepositorySnapshot:
+        scan = self._scanner.scan(root, include_patterns, exclude_patterns)
         parsed_files: list[ParsedFile] = []
         failures: list[ParseFailure] = []
 

@@ -1,6 +1,7 @@
 import logging
 import os
 import shutil
+import stat
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Lock
@@ -18,6 +19,13 @@ from .worker import IndexingError, RepositoryIndexer
 logger = logging.getLogger(__name__)
 
 _DATA_ROOT = Path(os.environ.get("AI_SOFTWARE_ENGINEER_DATA_DIR", ".data"))
+
+
+def _clear_readonly_and_retry(func, path, exc_info) -> None:
+    """shutil.rmtree error handler: git marks packed object files read-only,
+    which raises PermissionError on Windows when rmtree tries to unlink them."""
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
 
 
 class RepositoryNotFoundError(LookupError):
@@ -94,10 +102,16 @@ class RepositoryService:
         self._snapshots.pop(repository_id, None)
         clone_root = self._storage_root / str(repository_id)
         if clone_root.exists():
-            shutil.rmtree(clone_root)
+            shutil.rmtree(clone_root, onerror=_clear_readonly_and_retry)
         logger.info("repository deleted", extra={"repository_id": str(repository_id)})
 
-    def start_indexing(self, repository_id: UUID, ref: str) -> IndexStatus:
+    def start_indexing(
+        self,
+        repository_id: UUID,
+        ref: str,
+        include_patterns: tuple[str, ...] = (),
+        exclude_patterns: tuple[str, ...] = (),
+    ) -> IndexStatus:
         repository = self.get(repository_id)
         job_id = uuid4()
         indexing_repository = repository.model_copy(update={"status": RepositoryStatus.QUEUED})
@@ -110,7 +124,9 @@ class RepositoryService:
             "indexing queued",
             extra={"repository_id": str(repository_id), "ref": ref, "job_id": str(job_id)},
         )
-        self._executor.submit(self._run_indexing, repository, ref, job_id)
+        self._executor.submit(
+            self._run_indexing, repository, ref, job_id, include_patterns, exclude_patterns
+        )
         return IndexStatus(
             repository_id=repository_id,
             job_id=job_id,
@@ -118,14 +134,23 @@ class RepositoryService:
             ref=ref,
         )
 
-    def _run_indexing(self, repository: Repository, ref: str, job_id: UUID) -> None:
+    def _run_indexing(
+        self,
+        repository: Repository,
+        ref: str,
+        job_id: UUID,
+        include_patterns: tuple[str, ...] = (),
+        exclude_patterns: tuple[str, ...] = (),
+    ) -> None:
         with self._lock:
             self._repositories[repository.id] = repository.model_copy(
                 update={"status": RepositoryStatus.INDEXING}
             )
             self._store.save(self._repositories[repository.id], ref, job_id=job_id)
         try:
-            snapshot = self._indexer.index(repository.id, str(repository.source_url), ref)
+            snapshot = self._indexer.index(
+                repository.id, str(repository.source_url), ref, include_patterns, exclude_patterns
+            )
         except IndexingError as error:
             with self._lock:
                 self._index_errors[repository.id] = str(error)

@@ -24,6 +24,8 @@ class RepositoryIndexer:
         repository_id: UUID,
         source_url: str,
         ref: str,
+        include_patterns: tuple[str, ...] = (),
+        exclude_patterns: tuple[str, ...] = (),
     ) -> RepositorySnapshot:
         destination = self._storage_root / str(repository_id)
         self._storage_root.mkdir(parents=True, exist_ok=True)
@@ -53,7 +55,7 @@ class RepositoryIndexer:
             else:
                 detail = str(error)
             raise IndexingError(f"Could not clone repository: {detail}") from error
-        return self._ingestion.ingest(str(repository_id), destination)
+        return self._ingestion.ingest(str(repository_id), destination, include_patterns, exclude_patterns)
 
     def _resolve_ref(self, source_url: str, ref: str) -> str:
         if ref != "default":

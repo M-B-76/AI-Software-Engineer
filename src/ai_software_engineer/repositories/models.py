@@ -30,6 +30,8 @@ class Repository(BaseModel):
 
 class IndexRequest(BaseModel):
     ref: str = Field(default="default", min_length=1, max_length=255)
+    include_patterns: tuple[str, ...] = Field(default=(), max_length=50)
+    exclude_patterns: tuple[str, ...] = Field(default=(), max_length=50)
 
 
 class IndexStatus(BaseModel):
