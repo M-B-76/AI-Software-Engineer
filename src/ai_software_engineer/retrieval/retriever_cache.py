@@ -36,3 +36,7 @@ def evict(repository_id: str) -> None:
 
 def clear() -> None:
     _cache.clear()
+
+
+def cache_size() -> int:
+    return len(_cache)
