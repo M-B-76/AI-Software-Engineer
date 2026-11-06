@@ -312,6 +312,12 @@ export function App() {
     void loadGraph(node.id, graphDepth, graphEntityKinds);
   }
 
+  function viewEvidenceInGraph(item: Evidence) {
+    const entityId = item.symbol ? `file:${item.path}:${item.symbol}` : `file:${item.path}`;
+    void loadGraph(entityId, graphDepth, graphEntityKinds);
+    document.querySelector(".graph-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   useEffect(() => {
     if (!repositoryId || indexStatus !== "ready") {
       setFiles([]);
@@ -550,6 +556,16 @@ export function App() {
                 <div className="metadata">
                   <span>{item.language ?? "text"}</span>
                   <span>Lines {item.start_line}-{item.end_line}</span>
+                  <button
+                    type="button"
+                    className="view-in-graph"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      viewEvidenceInGraph(item);
+                    }}
+                  >
+                    View in graph →
+                  </button>
                   {item.sources.map((source) => (
                     <span key={source} title={`${source} signal score: ${(item.component_scores[source] ?? 0).toFixed(2)}`}>
                       {source} {(item.component_scores[source] ?? 0).toFixed(2)}

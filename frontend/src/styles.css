@@ -129,6 +129,8 @@ input:focus { border-color: #6d83a6; box-shadow: 0 0 0 3px #6d83a622; }
 .score { color: #8ed6bd; font-size: 11px; }
 .metadata { display: flex; gap: 8px; padding: 0 18px 14px; color: #8191aa; font-size: 11px; }
 .metadata span { border: 1px solid #2a3547; border-radius: 4px; padding: 3px 7px; }
+.view-in-graph { border: 1px solid #39556b; border-radius: 4px; padding: 3px 7px; color: #8ed6bd; background: transparent; cursor: pointer; font-size: 11px; }
+.view-in-graph:hover { border-color: #54708f; background: #1a293b; }
 pre { margin: 0; overflow-x: auto; border-top: 1px solid #202938; padding: 18px; color: #c4d0e2; background: #0c121c; font-size: 12px; line-height: 1.65; }
 
 .graph-panel { margin-bottom: 28px; border: 1px solid #263244; border-radius: 9px; background: #101722; padding: 24px; }
