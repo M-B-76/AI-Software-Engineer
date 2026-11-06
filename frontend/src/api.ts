@@ -86,6 +86,7 @@ export type ChatResponse = {
   message: string;
   answer: string;
   citations: Citation[];
+  citations_valid: boolean;
 };
 
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {

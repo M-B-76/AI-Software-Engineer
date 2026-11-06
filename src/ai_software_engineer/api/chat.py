@@ -45,6 +45,7 @@ class ChatResponse(BaseModel):
     message: str
     answer: str
     citations: tuple[CitationResponse, ...]
+    citations_valid: bool
 
 
 def create_chat_router(repository_service: RepositoryService) -> APIRouter:
@@ -90,6 +91,7 @@ def create_chat_router(repository_service: RepositoryService) -> APIRouter:
                 )
                 for item in answer.citations
             ),
+            citations_valid=answer.citations_valid,
         )
 
     return router

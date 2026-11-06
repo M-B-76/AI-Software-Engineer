@@ -1,3 +1,5 @@
+import logging
+import re
 from dataclasses import dataclass
 
 from ai_software_engineer.repositories.snapshot import RepositorySnapshot
@@ -7,6 +9,8 @@ from .inference import InferenceProvider
 from .planner import DeterministicPlanner, ExecutionPlan, UserRequest
 from .tools import RetrievalToolExecutor, ToolResult
 from .verification import EvidenceVerifier, VerificationResult
+
+logger = logging.getLogger(__name__)
 
 
 class InferenceRequiredError(RuntimeError):
@@ -24,6 +28,10 @@ class PreparedInference:
 class InferenceAnswer:
     text: str
     citations: tuple[Evidence, ...]
+    # False when the model cited an [n] marker outside the range of evidence it
+    # was actually given - a concrete, checkable signal of a fabricated claim,
+    # as opposed to just trusting the system prompt's instruction not to.
+    citations_valid: bool = True
 
 
 @dataclass(frozen=True)
@@ -95,7 +103,27 @@ class PreInferenceOrchestrator:
             _SYSTEM_PROMPT,
             _build_prompt(prepared.plan.request.text, evidence, history[-_MAX_HISTORY_TURNS:]),
         )
+
+        if _has_fabricated_citation(answer_text, len(evidence)):
+            logger.warning(
+                "model cited evidence outside the range it was given",
+                extra={"answer_preview": answer_text[:200]},
+            )
+            answer_text += (
+                "\n\n(Note: this answer referenced evidence that wasn't actually "
+                "provided to it - treat it with extra caution.)"
+            )
+            return InferenceAnswer(text=answer_text, citations=evidence, citations_valid=False)
+
         return InferenceAnswer(text=answer_text, citations=evidence)
+
+
+_CITATION_PATTERN = re.compile(r"\[(\d+)\]")
+
+
+def _has_fabricated_citation(answer_text: str, evidence_count: int) -> bool:
+    cited = {int(match) for match in _CITATION_PATTERN.findall(answer_text)}
+    return any(index < 1 or index > evidence_count for index in cited)
 
 
 def _select_evidence(tool_results: tuple[ToolResult, ...]) -> tuple[Evidence, ...]:

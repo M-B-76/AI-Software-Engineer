@@ -283,3 +283,45 @@ def test_infer_caps_history_length() -> None:
     prompt = provider.prompts[0][1]
     assert "message 19" in prompt
     assert "message 0" not in prompt
+
+
+def test_infer_flags_a_citation_outside_the_given_evidence_range() -> None:
+    evidence = (_fake_evidence("item", score=1.0),)
+
+    class FabricatingProvider:
+        def generate(self, system_prompt: str, user_prompt: str) -> str:
+            return "This claim is backed by evidence [1] and also [7]."
+
+    orchestrator = PreInferenceOrchestrator(inference_provider=FabricatingProvider())
+    tool_results = (ToolResult(tool=ToolKind.REPOSITORY_SEARCH, evidence=evidence),)
+    prepared = PreparedInference(
+        plan=DeterministicPlanner().plan(UserRequest("anything")),
+        tool_results=tool_results,
+        verification=EvidenceVerifier().verify(tool_results),
+    )
+
+    answer = orchestrator.infer(prepared)
+
+    assert answer.citations_valid is False
+    assert "wasn't actually provided" in answer.text
+
+
+def test_infer_accepts_citations_within_the_given_evidence_range() -> None:
+    evidence = (_fake_evidence("item", score=1.0),)
+
+    class HonestProvider:
+        def generate(self, system_prompt: str, user_prompt: str) -> str:
+            return "This claim is backed by evidence [1]."
+
+    orchestrator = PreInferenceOrchestrator(inference_provider=HonestProvider())
+    tool_results = (ToolResult(tool=ToolKind.REPOSITORY_SEARCH, evidence=evidence),)
+    prepared = PreparedInference(
+        plan=DeterministicPlanner().plan(UserRequest("anything")),
+        tool_results=tool_results,
+        verification=EvidenceVerifier().verify(tool_results),
+    )
+
+    answer = orchestrator.infer(prepared)
+
+    assert answer.citations_valid is True
+    assert answer.text == "This claim is backed by evidence [1]."
