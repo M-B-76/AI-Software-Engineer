@@ -1,9 +1,55 @@
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from ai_software_engineer.repositories.ingestion import FileKind
 from ai_software_engineer.repositories.parser import ParsedFile
 from ai_software_engineer.repositories.snapshot import RepositorySnapshot
+
+_MARKDOWN_HEADER = re.compile(r"^#{1,6}\s+(.+)$")
+# Lines per chunk for non-markdown documentation/configuration files once a
+# file is big enough that keeping it as a single chunk would both hurt
+# retrieval precision (one giant chunk diluting relevance scoring, the same
+# class of problem long code symbols caused) and bloat prompts built from it.
+_WINDOW_CHUNK_LINES = 60
+
+
+def _markdown_sections(lines: list[str]) -> list[tuple[str | None, int, int]]:
+    """Split markdown content into one section per top-level heading.
+
+    Falls back to a single whole-file section when no heading is found, so
+    plain-text or unconventional markdown files are still handled safely.
+    """
+    headings = [
+        (index, match.group(1).strip())
+        for index, line in enumerate(lines)
+        if (match := _MARKDOWN_HEADER.match(line)) is not None
+    ]
+    if not headings:
+        return [(None, 1, max(1, len(lines)))]
+
+    sections: list[tuple[str | None, int, int]] = []
+    if headings[0][0] > 0:
+        sections.append((None, 1, headings[0][0]))
+    for position, (line_index, title) in enumerate(headings):
+        end_line = (
+            headings[position + 1][0]
+            if position + 1 < len(headings)
+            else len(lines)
+        )
+        sections.append((title, line_index + 1, end_line))
+    return sections
+
+
+def _line_window_sections(lines: list[str]) -> list[tuple[str | None, int, int]]:
+    """Split content into fixed-size line windows once it grows too large
+    for a single chunk to stay precise and prompt-friendly."""
+    if len(lines) <= _WINDOW_CHUNK_LINES:
+        return [(None, 1, max(1, len(lines)))]
+    return [
+        (None, start + 1, min(start + _WINDOW_CHUNK_LINES, len(lines)))
+        for start in range(0, len(lines), _WINDOW_CHUNK_LINES)
+    ]
 
 
 @dataclass(frozen=True)
@@ -40,8 +86,8 @@ class SourceChunker:
                 FileKind.DOCUMENTATION,
                 FileKind.CONFIGURATION,
             }:
-                chunks.append(
-                    self._file_chunk(snapshot, scanned_file.path, scanned_file.kind)
+                chunks.extend(
+                    self._file_chunks(snapshot, scanned_file.path, scanned_file.kind)
                 )
         return tuple(chunks)
 
@@ -73,23 +119,38 @@ class SourceChunker:
             )
         return chunks
 
-    def _file_chunk(
+    def _file_chunks(
         self,
         snapshot: RepositorySnapshot,
         path: Path,
         kind: FileKind,
-    ) -> SourceChunk:
+    ) -> list[SourceChunk]:
         content = (snapshot.root / path).read_text(encoding="utf-8")
-        return SourceChunk(
-            id=f"{snapshot.repository_id}:{path}",
-            content=content,
-            metadata=ChunkMetadata(
-                repository_id=snapshot.repository_id,
-                path=path,
-                language=None,
-                kind=kind,
-                symbol=None,
-                start_line=1,
-                end_line=max(1, len(content.splitlines())),
-            ),
-        )
+        lines = content.splitlines()
+        if kind == FileKind.DOCUMENTATION and path.suffix.lower() == ".md":
+            sections = _markdown_sections(lines)
+        else:
+            sections = _line_window_sections(lines)
+
+        chunks: list[SourceChunk] = []
+        for title, start_line, end_line in sections:
+            section_content = "\n".join(lines[start_line - 1 : end_line])
+            suffix = f":{title}" if title else ""
+            if len(sections) > 1:
+                suffix = suffix or f":L{start_line}-{end_line}"
+            chunks.append(
+                SourceChunk(
+                    id=f"{snapshot.repository_id}:{path}{suffix}",
+                    content=section_content,
+                    metadata=ChunkMetadata(
+                        repository_id=snapshot.repository_id,
+                        path=path,
+                        language=None,
+                        kind=kind,
+                        symbol=None,
+                        start_line=start_line,
+                        end_line=end_line,
+                    ),
+                )
+            )
+        return chunks

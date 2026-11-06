@@ -31,3 +31,71 @@ def test_chunker_includes_documentation_without_symbols(tmp_path: Path) -> None:
     assert len(chunks) == 1
     assert chunks[0].content == "# Service\n\nUsage"
     assert chunks[0].metadata.symbol is None
+
+
+def test_chunker_splits_markdown_into_one_chunk_per_heading(tmp_path: Path) -> None:
+    (tmp_path / "GUIDE.md").write_text(
+        "Intro text before any heading.\n"
+        "## Installation\n"
+        "Run pip install.\n"
+        "## Usage\n"
+        "Call the client.\n",
+        encoding="utf-8",
+    )
+
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+    chunks = SourceChunker().chunk(snapshot)
+
+    assert len(chunks) == 3
+    assert chunks[0].content == "Intro text before any heading."
+    assert chunks[1].content == "## Installation\nRun pip install."
+    assert chunks[2].content == "## Usage\nCall the client."
+    assert all(chunk.metadata.symbol is None for chunk in chunks)
+    assert len({chunk.id for chunk in chunks}) == 3
+
+
+def test_chunker_keeps_a_small_markdown_file_as_one_chunk_with_no_headings(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "NOTES.md").write_text(
+        "Just a few lines of plain text with no headings at all.\n",
+        encoding="utf-8",
+    )
+
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+    chunks = SourceChunker().chunk(snapshot)
+
+    assert len(chunks) == 1
+    assert chunks[0].metadata.symbol is None
+
+
+def test_chunker_splits_a_large_configuration_file_into_line_windows(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "config.yaml").write_text(
+        "\n".join(f"key_{i}: value_{i}" for i in range(140)) + "\n",
+        encoding="utf-8",
+    )
+
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+    chunks = SourceChunker().chunk(snapshot)
+
+    assert len(chunks) == 3
+    assert chunks[0].metadata.start_line == 1
+    assert chunks[0].metadata.end_line == 60
+    assert chunks[1].metadata.start_line == 61
+    assert chunks[1].metadata.end_line == 120
+    assert chunks[2].metadata.start_line == 121
+    assert chunks[2].metadata.end_line == 140
+    assert "key_0: value_0" in chunks[0].content
+    assert "key_139: value_139" in chunks[2].content
+
+
+def test_chunker_keeps_a_small_configuration_file_as_one_chunk(tmp_path: Path) -> None:
+    (tmp_path / "config.json").write_text('{"key": "value"}\n', encoding="utf-8")
+
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+    chunks = SourceChunker().chunk(snapshot)
+
+    assert len(chunks) == 1
+    assert chunks[0].content == '{"key": "value"}'
