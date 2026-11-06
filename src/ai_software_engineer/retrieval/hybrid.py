@@ -1,5 +1,7 @@
 import re
+from collections import defaultdict
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from ai_software_engineer.repositories.snapshot import RepositorySnapshot
 
@@ -49,6 +51,15 @@ class HybridRetriever:
         self._by_id = {chunk.id: chunk for chunk in chunks}
         self._vector_store = vector_store
         self._vector_store.upsert(chunks)
+        # Precomputed once per snapshot (this retriever is cached across
+        # queries) instead of re-tokenizing every chunk's content on every
+        # single query - on a large repository (tens of thousands of
+        # chunks), that re-tokenization was the dominant cost of a query,
+        # including a "cached" one: ~10s for django/django's ~45k symbols.
+        self._chunk_terms: dict[str, frozenset[str]] = {
+            chunk.id: frozenset(re.findall(r"[a-zA-Z_][a-zA-Z0-9_.]*", chunk.content.lower()))
+            for chunk in chunks
+        }
 
     def retrieve(
         self,
@@ -85,9 +96,10 @@ class HybridRetriever:
 
         raw_terms = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_.]*", query.lower()))
         terms = raw_terms - _STOPWORDS or raw_terms
+        chunks_by_path: dict[Path, list[SourceChunk]] = defaultdict(list)
         for chunk in scoped_chunks:
-            content = chunk.content.lower()
-            content_terms = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_.]*", content))
+            chunks_by_path[chunk.metadata.path].append(chunk)
+            content_terms = self._chunk_terms[chunk.id]
             exact_matches = len(terms & content_terms)
             if exact_matches:
                 self._add(
@@ -114,9 +126,8 @@ class HybridRetriever:
         dependency_terms = {term for term in terms if len(term) >= 4}
         for dependency in self._snapshot.index.dependencies.all():
             if any(term in dependency.target.lower() for term in dependency_terms):
-                for chunk in scoped_chunks:
-                    if chunk.metadata.path == dependency.source:
-                        self._add(candidates, chunk, 1.0, "dependency")
+                for chunk in chunks_by_path.get(dependency.source, ()):
+                    self._add(candidates, chunk, 1.0, "dependency")
 
         ranked = sorted(
             (
