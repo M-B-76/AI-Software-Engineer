@@ -78,6 +78,11 @@ input:focus { border-color: #6d83a6; box-shadow: 0 0 0 3px #6d83a622; }
 .tree-dir { color: #8191aa; font-weight: 600; }
 .tree-chevron { display: inline-block; width: 12px; margin-right: 4px; color: #63748b; transition: transform .12s ease; }
 .tree-chevron.expanded { transform: rotate(90deg); }
+.symbol-row { display: flex; align-items: center; gap: 4px; padding: 0; }
+.symbol-open { flex: 1; overflow: hidden; border: 0; border-radius: 5px; padding: 7px 10px; color: #9eacc0; background: transparent; cursor: pointer; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.symbol-open:hover { color: #dce5f2; background: #1a293b; }
+.symbol-refs { flex: 0 0 auto; border: 1px solid #2a3547; border-radius: 4px; padding: 2px 6px; margin-right: 6px; color: #8ed6bd; background: transparent; cursor: pointer; font-size: 9px; text-transform: uppercase; }
+.symbol-refs:hover { border-color: #54708f; background: #1a293b; }
 .source-viewer { min-height: 280px; border-top: 0; white-space: pre; }
 .hljs-keyword, .hljs-literal, .hljs-built_in, .hljs-type { color: #8ed6bd; }
 .hljs-string, .hljs-regexp { color: #e3c178; }

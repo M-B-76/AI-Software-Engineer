@@ -221,19 +221,29 @@ export function App() {
     }
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function runSearch(searchQuery: string) {
     setError(null);
     setEvidence([]);
     setIsLoading(true);
     try {
-      const result = await queryRepository(apiBaseUrl, repositoryId.trim(), query.trim());
+      const result = await queryRepository(apiBaseUrl, repositoryId.trim(), searchQuery.trim());
       setEvidence(result.evidence);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Request failed");
     } finally {
       setIsLoading(false);
     }
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    await runSearch(query);
+  }
+
+  function findReferences(name: string) {
+    setQuery(name);
+    void runSearch(name);
+    document.querySelector(".query-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   useEffect(() => {
@@ -745,16 +755,28 @@ export function App() {
                     ) : (
                       <>
                         {visibleSymbols.map((symbol) => (
-                          <button
-                            type="button"
-                            className="tree-row tree-file"
+                          <div
+                            className="tree-row tree-file symbol-row"
                             key={`${symbol.path}:${symbol.qualified_name}:${symbol.line}`}
-                            title={symbol.path}
-                            onClick={() => void openSourceAt(symbol.path, symbol.line, symbol.end_line)}
                           >
-                            <span className="symbol-kind">{symbol.kind}</span>
-                            {symbol.qualified_name}
-                          </button>
+                            <button
+                              type="button"
+                              className="symbol-open"
+                              title={symbol.path}
+                              onClick={() => void openSourceAt(symbol.path, symbol.line, symbol.end_line)}
+                            >
+                              <span className="symbol-kind">{symbol.kind}</span>
+                              {symbol.qualified_name}
+                            </button>
+                            <button
+                              type="button"
+                              className="symbol-refs"
+                              title={`Find references to ${symbol.name}`}
+                              onClick={() => findReferences(symbol.name)}
+                            >
+                              refs
+                            </button>
+                          </div>
                         ))}
                         {visibleSymbols.length === 0 && (
                           <p className="muted file-search-empty">No symbols match.</p>
