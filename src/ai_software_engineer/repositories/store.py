@@ -3,7 +3,12 @@ from datetime import datetime
 from pathlib import Path
 from uuid import UUID
 
-from .models import Repository, RepositoryStatus
+from .models import IndexJobRecord, Repository, RepositoryStatus
+
+# Caps how many job rows are kept per repository, mirroring the in-memory
+# history cap in service.py - without this, a repository re-indexed often
+# over a long period would grow its job history without limit.
+_MAX_JOB_HISTORY_ROWS = 20
 
 
 class RepositoryStore:
@@ -30,6 +35,19 @@ class RepositoryStore:
             }
             if "job_id" not in columns:
                 connection.execute("ALTER TABLE repositories ADD COLUMN job_id TEXT")
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS jobs (
+                    job_id TEXT PRIMARY KEY,
+                    repository_id TEXT NOT NULL,
+                    ref TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    started_at TEXT NOT NULL,
+                    finished_at TEXT,
+                    error TEXT
+                )
+                """
+            )
 
     def save(
         self,
@@ -124,7 +142,65 @@ class RepositoryStore:
                 "DELETE FROM repositories WHERE id = ?",
                 (str(repository_id),),
             )
+            connection.execute("DELETE FROM jobs WHERE repository_id = ?", (str(repository_id),))
         return cursor.rowcount > 0
+
+    def save_job(self, repository_id: UUID, record: IndexJobRecord) -> None:
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO jobs
+                    (job_id, repository_id, ref, status, started_at, finished_at, error)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(job_id) DO UPDATE SET
+                    status = excluded.status,
+                    finished_at = excluded.finished_at,
+                    error = excluded.error
+                """,
+                (
+                    str(record.job_id),
+                    str(repository_id),
+                    record.ref,
+                    record.status.value,
+                    record.started_at.isoformat(),
+                    record.finished_at.isoformat() if record.finished_at else None,
+                    record.error,
+                ),
+            )
+            connection.execute(
+                """
+                DELETE FROM jobs
+                WHERE repository_id = ? AND job_id NOT IN (
+                    SELECT job_id FROM jobs
+                    WHERE repository_id = ?
+                    ORDER BY started_at DESC
+                    LIMIT ?
+                )
+                """,
+                (str(repository_id), str(repository_id), _MAX_JOB_HISTORY_ROWS),
+            )
+
+    def list_jobs(self, repository_id: UUID) -> tuple[IndexJobRecord, ...]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT job_id, ref, status, started_at, finished_at, error
+                FROM jobs WHERE repository_id = ?
+                ORDER BY started_at DESC
+                """,
+                (str(repository_id),),
+            ).fetchall()
+        return tuple(
+            IndexJobRecord(
+                job_id=UUID(row[0]),
+                ref=row[1],
+                status=RepositoryStatus(row[2]),
+                started_at=datetime.fromisoformat(row[3]),
+                finished_at=datetime.fromisoformat(row[4]) if row[4] else None,
+                error=row[5],
+            )
+            for row in rows
+        )
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self._database_path)

@@ -79,6 +79,7 @@ class RepositoryService:
                 self._index_errors[repository.id] = error
             if job_id is not None:
                 self._index_jobs[repository.id] = job_id
+            self._job_history[repository.id] = list(self._store.list_jobs(repository.id))[:_MAX_JOB_HISTORY]
             if repository.status in (RepositoryStatus.QUEUED, RepositoryStatus.INDEXING):
                 # A job whose status is still queued/indexing when the
                 # service restarts means the process running it is gone -
@@ -89,6 +90,11 @@ class RepositoryService:
                 repository = repository.model_copy(update={"status": RepositoryStatus.FAILED})
                 self._repositories[repository.id] = repository
                 self._store.save(repository, ref, interrupted_error, job_id)
+                if job_id is not None:
+                    self._set_job_status(
+                        repository.id, job_id, RepositoryStatus.FAILED,
+                        error=interrupted_error, finished=True,
+                    )
             if repository.status is RepositoryStatus.READY:
                 clone_root = storage_root / str(repository.id)
                 if clone_root.is_dir():
@@ -170,15 +176,15 @@ class RepositoryService:
         self._index_errors.pop(repository_id, None)
         self._store.save(indexing_repository, ref, job_id=job_id)
         history = self._job_history.setdefault(repository_id, [])
-        history.append(
-            IndexJobRecord(
-                job_id=job_id,
-                ref=ref,
-                status=RepositoryStatus.QUEUED,
-                started_at=datetime.now(timezone.utc),
-            )
+        new_record = IndexJobRecord(
+            job_id=job_id,
+            ref=ref,
+            status=RepositoryStatus.QUEUED,
+            started_at=datetime.now(timezone.utc),
         )
+        history.append(new_record)
         del history[:-_MAX_JOB_HISTORY]
+        self._store.save_job(repository_id, new_record)
         logger.info(
             "indexing queued",
             extra={"repository_id": str(repository_id), "ref": ref, "job_id": str(job_id)},
@@ -299,13 +305,15 @@ class RepositoryService:
         holding self._lock."""
         for index, record in enumerate(self._job_history.get(repository_id, [])):
             if record.job_id == job_id:
-                self._job_history[repository_id][index] = record.model_copy(
+                updated = record.model_copy(
                     update={
                         "status": status,
                         "error": error,
                         "finished_at": datetime.now(timezone.utc) if finished else None,
                     }
                 )
+                self._job_history[repository_id][index] = updated
+                self._store.save_job(repository_id, updated)
                 break
 
     def index_status(self, repository_id: UUID) -> IndexStatus:
