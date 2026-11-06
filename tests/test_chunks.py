@@ -99,3 +99,27 @@ def test_chunker_keeps_a_small_configuration_file_as_one_chunk(tmp_path: Path) -
 
     assert len(chunks) == 1
     assert chunks[0].content == '{"key": "value"}'
+
+
+def test_chunker_skips_an_undecodable_documentation_file_without_raising(
+    tmp_path: Path,
+) -> None:
+    # Documentation/configuration files are never read during ingestion
+    # (only source files with a detected language are), so an undecodable
+    # one would otherwise only surface as a crash on the first query.
+    (tmp_path / "ok.md").write_text("# Docs", encoding="utf-8")
+    (tmp_path / "binary.md").write_bytes(b"\xff\xfe\x00\x01not valid utf-8")
+
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+    chunks = SourceChunker().chunk(snapshot)
+
+    assert [chunk.metadata.path for chunk in chunks] == [Path("ok.md")]
+
+
+def test_chunker_skips_a_configuration_file_too_large_to_chunk(tmp_path: Path) -> None:
+    (tmp_path / "huge.json").write_text('{"a": 1}\n' * 1_000_000, encoding="utf-8")
+
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+    chunks = SourceChunker().chunk(snapshot)
+
+    assert chunks == ()

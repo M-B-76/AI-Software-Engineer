@@ -15,6 +15,13 @@ class ParseFailure:
     reason: str
 
 
+# Files larger than this are skipped rather than parsed - a generated bundle,
+# data dump, or vendored asset that happens to carry a recognized source
+# extension would otherwise be read fully into memory and fed to a parser
+# never designed for it.
+_MAX_PARSEABLE_FILE_BYTES = 2 * 1024 * 1024
+
+
 @dataclass(frozen=True)
 class RepositorySnapshot:
     repository_id: str
@@ -53,6 +60,11 @@ class RepositoryIngestion:
                 continue
             path = root / scanned_file.path
             try:
+                if path.stat().st_size > _MAX_PARSEABLE_FILE_BYTES:
+                    failures.append(
+                        ParseFailure(path=scanned_file.path, reason="File too large to parse")
+                    )
+                    continue
                 parsed_files.append(
                     self._parser.parse(
                         scanned_file.path,
@@ -60,7 +72,7 @@ class RepositoryIngestion:
                         path.read_text(encoding="utf-8"),
                     )
                 )
-            except (OSError, ParseError) as error:
+            except (OSError, UnicodeDecodeError, ParseError) as error:
                 failures.append(
                     ParseFailure(path=scanned_file.path, reason=str(error))
                 )

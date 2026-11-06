@@ -30,3 +30,29 @@ def test_ingestion_skips_non_source_files(tmp_path: Path) -> None:
     assert snapshot.parsed_files == ()
     assert snapshot.parse_failures == ()
     assert len(snapshot.graph.entities()) == 1
+
+
+def test_ingestion_records_a_parse_failure_for_undecodable_source_files(
+    tmp_path: Path,
+) -> None:
+    # A source-looking file that is actually binary, or encoded as something
+    # other than UTF-8, must not crash the whole indexing run.
+    (tmp_path / "ok.py").write_text("class Service:\n    pass\n", encoding="utf-8")
+    (tmp_path / "binary.py").write_bytes(b"\xff\xfe\x00\x01not valid utf-8")
+
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+
+    assert [file.path for file in snapshot.parsed_files] == [Path("ok.py")]
+    assert snapshot.parse_failures[0].path == Path("binary.py")
+
+
+def test_ingestion_skips_source_files_that_are_too_large_to_parse(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "huge.py").write_text("x = 1\n" * 1_000_000, encoding="utf-8")
+
+    snapshot = RepositoryIngestion().ingest("repo-1", tmp_path)
+
+    assert snapshot.parsed_files == ()
+    assert snapshot.parse_failures[0].path == Path("huge.py")
+    assert snapshot.parse_failures[0].reason == "File too large to parse"

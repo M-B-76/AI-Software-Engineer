@@ -12,6 +12,23 @@ _MARKDOWN_HEADER = re.compile(r"^#{1,6}\s+(.+)$")
 # retrieval precision (one giant chunk diluting relevance scoring, the same
 # class of problem long code symbols caused) and bloat prompts built from it.
 _WINDOW_CHUNK_LINES = 60
+# Matches the parser-side limit in snapshot.py - a file this large is not
+# worth chunking either, and documentation/configuration files are never
+# read during ingestion, so without this check a huge or binary doc/config
+# file would surface as a crash on the first query rather than at indexing.
+_MAX_CHUNKABLE_FILE_BYTES = 2 * 1024 * 1024
+
+
+def _read_text_safely(path: Path) -> str | None:
+    """Returns the file's text content, or None if it's too large, missing,
+    or not decodable as UTF-8 - a generated bundle, binary asset, or a file
+    with a non-UTF-8 encoding should be skipped rather than crash chunking."""
+    try:
+        if path.stat().st_size > _MAX_CHUNKABLE_FILE_BYTES:
+            return None
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
 
 
 def _markdown_sections(lines: list[str]) -> list[tuple[str | None, int, int]]:
@@ -97,7 +114,9 @@ class SourceChunker:
         scanned_file: object,
         parsed: ParsedFile,
     ) -> list[SourceChunk]:
-        source = (snapshot.root / parsed.path).read_text(encoding="utf-8")
+        source = _read_text_safely(snapshot.root / parsed.path)
+        if source is None:
+            return []
         lines = source.splitlines()
         chunks: list[SourceChunk] = []
         for symbol in parsed.symbols:
@@ -125,7 +144,9 @@ class SourceChunker:
         path: Path,
         kind: FileKind,
     ) -> list[SourceChunk]:
-        content = (snapshot.root / path).read_text(encoding="utf-8")
+        content = _read_text_safely(snapshot.root / path)
+        if content is None:
+            return []
         lines = content.splitlines()
         if kind == FileKind.DOCUMENTATION and path.suffix.lower() == ".md":
             sections = _markdown_sections(lines)
