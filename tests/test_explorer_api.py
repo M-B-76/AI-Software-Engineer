@@ -87,8 +87,14 @@ def test_explorer_reads_files_and_rejects_traversal(tmp_path: Path) -> None:
     )
 
     response = client.get(f"/repositories/{repository.id}/files/README.md")
-    traversal = client.get(f"/repositories/{repository.id}/files/../secret.txt")
+    # A literal "../" in the URL gets collapsed by the HTTP client before
+    # the request is even sent, so it never reaches safe_path() and would
+    # pass this test regardless of whether the real check works. URL-encode
+    # it so it survives transport and actually exercises the rejection path -
+    # see tests/test_security.py for more traversal payloads.
+    traversal = client.get(f"/repositories/{repository.id}/files/..%2Fsecret.txt")
 
     assert response.status_code == 200
     assert response.json()["content"] == "# Example\n"
-    assert traversal.status_code in {400, 404}
+    assert traversal.status_code == 400
+    assert traversal.json() == {"detail": "Invalid file path"}
