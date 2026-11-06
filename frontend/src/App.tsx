@@ -86,6 +86,8 @@ export function App() {
   const [graphDepth, setGraphDepth] = useState(1);
   const [graphEntityKinds, setGraphEntityKinds] = useState<Set<string>>(new Set(GRAPH_ENTITY_KINDS));
   const [graphFilter, setGraphFilter] = useState("");
+  const [isLoadingExplorer, setIsLoadingExplorer] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
 
   const fileTree = useMemo(() => buildFileTree(files), [files]);
   const visibleTree = useMemo(
@@ -276,6 +278,21 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    function handleOnline() {
+      setIsOnline(true);
+    }
+    function handleOffline() {
+      setIsOnline(false);
+    }
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!repositoryId) return;
     if (indexStatus !== "queued" && indexStatus !== "indexing") return;
 
@@ -367,35 +384,45 @@ export function App() {
       setGraphFilter("");
       return;
     }
-    void listFiles(apiBaseUrl, repositoryId)
-      .then((entries) => {
-        setFiles(entries);
-        setExpandedDirs(new Set(collectDirectoryPaths(buildFileTree(entries))));
-      })
-      .catch((requestError) => {
-        setError(requestError instanceof Error ? requestError.message : "Could not load files");
-      });
-    void listSymbols(apiBaseUrl, repositoryId)
-      .then(setSymbols)
-      .catch((requestError) => {
-        setError(requestError instanceof Error ? requestError.message : "Could not load symbols");
-      });
-    void listDependencies(apiBaseUrl, repositoryId)
-      .then(setDependencies)
-      .catch((requestError) => {
-        setError(requestError instanceof Error ? requestError.message : "Could not load dependencies");
-      });
-    void getRepositoryStats(apiBaseUrl, repositoryId)
-      .then(setStats)
-      .catch((requestError) => {
-        setError(requestError instanceof Error ? requestError.message : "Could not load repository stats");
-      });
-    void getJobHistory(apiBaseUrl, repositoryId)
-      .then(setJobHistory)
-      .catch((requestError) => {
-        setError(requestError instanceof Error ? requestError.message : "Could not load indexing history");
-      });
+    let active = true;
+    setIsLoadingExplorer(true);
+    const requests = [
+      listFiles(apiBaseUrl, repositoryId)
+        .then((entries) => {
+          setFiles(entries);
+          setExpandedDirs(new Set(collectDirectoryPaths(buildFileTree(entries))));
+        })
+        .catch((requestError) => {
+          setError(requestError instanceof Error ? requestError.message : "Could not load files");
+        }),
+      listSymbols(apiBaseUrl, repositoryId)
+        .then(setSymbols)
+        .catch((requestError) => {
+          setError(requestError instanceof Error ? requestError.message : "Could not load symbols");
+        }),
+      listDependencies(apiBaseUrl, repositoryId)
+        .then(setDependencies)
+        .catch((requestError) => {
+          setError(requestError instanceof Error ? requestError.message : "Could not load dependencies");
+        }),
+      getRepositoryStats(apiBaseUrl, repositoryId)
+        .then(setStats)
+        .catch((requestError) => {
+          setError(requestError instanceof Error ? requestError.message : "Could not load repository stats");
+        }),
+      getJobHistory(apiBaseUrl, repositoryId)
+        .then(setJobHistory)
+        .catch((requestError) => {
+          setError(requestError instanceof Error ? requestError.message : "Could not load indexing history");
+        }),
+    ];
+    void Promise.allSettled(requests).then(() => {
+      if (active) setIsLoadingExplorer(false);
+    });
     void loadGraph(undefined, 1, new Set(GRAPH_ENTITY_KINDS));
+    return () => {
+      active = false;
+    };
   }, [repositoryId, indexStatus]);
 
   async function openSourceAt(path: string, startLine: number, endLine: number) {
@@ -455,8 +482,16 @@ export function App() {
           <p className="eyebrow">AI SOFTWARE ENGINEER</p>
           <h1>Repository intelligence workspace</h1>
         </div>
-        <span className="status"><i /> Local API</span>
+        <span className={`status ${isOnline ? "" : "offline"}`}>
+          <i /> {isOnline ? "Local API" : "Offline"}
+        </span>
       </header>
+
+      {!isOnline && (
+        <div className="message offline">
+          You're offline. Requests to the backend will fail until your connection comes back.
+        </div>
+      )}
 
       <section className="workspace">
         <aside className="sidebar">
@@ -761,7 +796,9 @@ export function App() {
                   <p className="section-label">Repository explorer</p>
                   <h3>{selectedFile?.path ?? "Select a file"}</h3>
                 </div>
-                <span className="muted">{files.length} files · {symbols.length} symbols</span>
+                <span className="muted">
+                  {isLoadingExplorer ? "Loading…" : `${files.length} files · ${symbols.length} symbols`}
+                </span>
               </div>
               {selectedFileDependencies.length > 0 && (
                 <div className="dependency-row">
