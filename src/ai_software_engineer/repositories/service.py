@@ -126,7 +126,18 @@ class RepositoryService:
         )
 
     def delete(self, repository_id: UUID) -> None:
-        self.get(repository_id)
+        repository = self.get(repository_id)
+        if repository.status in (RepositoryStatus.QUEUED, RepositoryStatus.INDEXING):
+            # Deleting out from under an active job would otherwise race its
+            # background thread: that thread would re-insert the repository
+            # into self._repositories (and rmtree could collide with its own
+            # clone/rmtree) the next time it writes a status update. Marking
+            # the job cancelled makes _run_indexing's own guard discard that
+            # write instead, the same way an explicit cancel does.
+            with self._lock:
+                job_id = self._index_jobs.get(repository_id)
+                if job_id is not None:
+                    self._cancelled_jobs.add(job_id)
         self._store.delete(repository_id)
         self._repositories.pop(repository_id, None)
         self._index_refs.pop(repository_id, None)
