@@ -260,6 +260,7 @@ export type GraphResponse = {
   focus: string;
   nodes: GraphNode[];
   edges: GraphEdge[];
+  truncated: boolean;
 };
 
 export function getGraph(

@@ -977,6 +977,11 @@ export function App() {
                 onSelectNode={selectGraphNode}
               />
               <p className="muted">{graphData.nodes.length} nodes · {graphData.edges.length} edges shown</p>
+              {graphData.truncated && (
+                <p className="graph-truncated-notice">
+                  This view was capped for responsiveness - click a node to re-center and explore further, or narrow by entity type above.
+                </p>
+              )}
             </section>
           )}
         </section>

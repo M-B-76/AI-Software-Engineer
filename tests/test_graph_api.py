@@ -89,6 +89,28 @@ def test_graph_endpoint_rejects_an_unknown_focus(tmp_path: Path) -> None:
     assert response.status_code == 404
 
 
+def test_graph_endpoint_truncates_and_flags_a_large_response(tmp_path: Path) -> None:
+    # More files than the endpoint's node cap, all directly connected to
+    # the repository root at depth 1 - large_repositories/fastapi showed
+    # this is a real shape, not just a theoretical one: 3235 files
+    # returned 1224 nodes at the default depth before this was added.
+    for index in range(250):
+        (tmp_path / f"module_{index}.py").write_text(f"class Service_{index}:\n    pass\n", encoding="utf-8")
+    repository = repository_service.create(
+        RepositoryCreate(name="graph-large-example", source_url="https://github.com/example/graph-large")
+    )
+    repository_service.attach_snapshot(
+        repository.id, RepositoryIngestion().ingest(str(repository.id), tmp_path)
+    )
+
+    response = client.get(f"/repositories/{repository.id}/graph")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["truncated"] is True
+    assert len(body["nodes"]) <= 200
+
+
 def test_graph_endpoint_returns_not_found_without_snapshot() -> None:
     response = client.get("/repositories/00000000-0000-0000-0000-000000000000/graph")
 

@@ -10,6 +10,10 @@ from ai_software_engineer.repositories.service import (
 )
 
 _MAX_DEPTH = 4
+# Rendering more than this as an SVG (one circle + label per node, one line
+# per edge) visibly slowed the browser - a real fastapi/fastapi repository
+# returned 1224 nodes at the default depth and produced ~5000 DOM nodes.
+_MAX_NODES = 200
 
 
 class GraphNodeResponse(BaseModel):
@@ -28,6 +32,7 @@ class GraphResponse(BaseModel):
     focus: str
     nodes: tuple[GraphNodeResponse, ...]
     edges: tuple[GraphEdgeResponse, ...]
+    truncated: bool
 
 
 def create_graph_router(repository_service: RepositoryService) -> APIRouter:
@@ -52,11 +57,12 @@ def create_graph_router(repository_service: RepositoryService) -> APIRouter:
             ) from error
 
         focus_id = focus or f"repository:{repository_id}"
-        nodes, edges = snapshot.graph.subgraph(
+        nodes, edges, truncated = snapshot.graph.subgraph(
             focus_id,
             depth,
             entity_kinds=frozenset(entity_kind) if entity_kind else None,
             relationship_kinds=frozenset(relationship_kind) if relationship_kind else None,
+            limit=_MAX_NODES,
         )
         if not nodes:
             raise HTTPException(status_code=404, detail="Entity not found in the knowledge graph")
@@ -70,6 +76,7 @@ def create_graph_router(repository_service: RepositoryService) -> APIRouter:
                 GraphEdgeResponse(source=edge.source_id, kind=edge.kind.value, target=edge.target_id)
                 for edge in edges
             ),
+            truncated=truncated,
         )
 
     return router
