@@ -2,9 +2,10 @@ import logging
 from pathlib import Path, PurePosixPath
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+from ai_software_engineer.api.audit import audit_log
 from ai_software_engineer.repositories.dependency_resolution import resolve_dependency_path
 from ai_software_engineer.repositories.service import (
     RepositoryNotFoundError,
@@ -99,7 +100,7 @@ def create_explorer_router(repository_service: RepositoryService) -> APIRouter:
         )
 
     @router.get("/{repository_id}/files/{file_path:path}", response_model=FileContent)
-    def read_file(repository_id: UUID, file_path: str) -> FileContent:
+    def read_file(repository_id: UUID, file_path: str, request: Request) -> FileContent:
         snapshot = snapshot_for(repository_id)
         path = safe_path(snapshot.root, file_path)
         if not path.is_file():
@@ -110,6 +111,7 @@ def create_explorer_router(repository_service: RepositoryService) -> APIRouter:
             raise HTTPException(status_code=415, detail="File is not UTF-8 text") from error
         relative = path.relative_to(snapshot.root.resolve()).as_posix()
         scanned = next((file for file in snapshot.scan.files if file.path.as_posix() == relative), None)
+        audit_log("repository.file.read", repository_id, request, path=relative)
         return FileContent(
             path=relative,
             content=content,

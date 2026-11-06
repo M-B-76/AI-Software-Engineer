@@ -1,7 +1,8 @@
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 
+from ai_software_engineer.api.audit import audit_log
 from ai_software_engineer.repositories.models import (
     IndexJobRecord,
     IndexRequest,
@@ -40,12 +41,13 @@ def get_repository(repository_id: UUID) -> Repository:
 
 
 @router.delete("/{repository_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_repository(repository_id: UUID) -> None:
+def delete_repository(repository_id: UUID, request: Request) -> None:
     try:
         repository_service.delete(repository_id)
     except RepositoryNotFoundError as error:
         raise HTTPException(status_code=404, detail="Repository not found") from error
     evict_retriever_cache(str(repository_id))
+    audit_log("repository.delete", repository_id, request)
 
 
 @router.post(
@@ -53,15 +55,17 @@ def delete_repository(repository_id: UUID) -> None:
     response_model=IndexStatus,
     status_code=status.HTTP_202_ACCEPTED,
 )
-def index_repository(repository_id: UUID, request: IndexRequest) -> IndexStatus:
+def index_repository(repository_id: UUID, request: IndexRequest, http_request: Request) -> IndexStatus:
     try:
-        return repository_service.start_indexing(
+        status_response = repository_service.start_indexing(
             repository_id, request.ref, request.include_patterns, request.exclude_patterns
         )
     except RepositoryNotFoundError as error:
         raise HTTPException(status_code=404, detail="Repository not found") from error
     except IndexingInProgressError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
+    audit_log("repository.index", repository_id, http_request, ref=request.ref)
+    return status_response
 
 
 @router.get("/{repository_id}/index", response_model=IndexStatus)
@@ -73,13 +77,15 @@ def get_index_status(repository_id: UUID) -> IndexStatus:
 
 
 @router.delete("/{repository_id}/index", response_model=IndexStatus)
-def cancel_indexing(repository_id: UUID) -> IndexStatus:
+def cancel_indexing(repository_id: UUID, request: Request) -> IndexStatus:
     try:
-        return repository_service.cancel_indexing(repository_id)
+        status_response = repository_service.cancel_indexing(repository_id)
     except RepositoryNotFoundError as error:
         raise HTTPException(status_code=404, detail="Repository not found") from error
     except NoActiveIndexingJobError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
+    audit_log("repository.index.cancel", repository_id, request)
+    return status_response
 
 
 @router.get("/{repository_id}/jobs", response_model=tuple[IndexJobRecord, ...])

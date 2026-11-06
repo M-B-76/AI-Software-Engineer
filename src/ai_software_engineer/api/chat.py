@@ -2,9 +2,10 @@ import logging
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from ai_software_engineer.api.audit import audit_log
 from ai_software_engineer.orchestration.inference import (
     InferenceProviderError,
     OllamaInferenceProvider,
@@ -53,7 +54,7 @@ def create_chat_router(repository_service: RepositoryService) -> APIRouter:
     orchestrator = PreInferenceOrchestrator(inference_provider=OllamaInferenceProvider())
 
     @router.post("/{repository_id}/ask", response_model=ChatResponse)
-    def ask(repository_id: UUID, request: ChatRequest) -> ChatResponse:
+    def ask(repository_id: UUID, request: ChatRequest, http_request: Request) -> ChatResponse:
         try:
             snapshot = repository_service.snapshot(repository_id)
         except RepositoryNotFoundError as error:
@@ -61,7 +62,7 @@ def create_chat_router(repository_service: RepositoryService) -> APIRouter:
                 status_code=404, detail="Repository snapshot not found"
             ) from error
 
-        logger.info("chat question received", extra={"repository_id": str(repository_id)})
+        audit_log("repository.ask", repository_id, http_request, message=request.message)
         prepared = orchestrator.prepare(UserRequest(request.message), snapshot)
         history = tuple(ConversationTurn(role=turn.role, content=turn.content) for turn in request.history)
         try:

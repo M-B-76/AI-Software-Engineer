@@ -1,8 +1,9 @@
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from ai_software_engineer.api.audit import audit_log
 from ai_software_engineer.repositories.service import (
     RepositoryNotFoundError,
     RepositoryService,
@@ -43,7 +44,7 @@ def create_retrieval_router(repository_service: RepositoryService) -> APIRouter:
     route = APIRouter(prefix="/repositories")
 
     @route.post("/{repository_id}/query", response_model=RetrievalResponse)
-    def retrieve(repository_id: UUID, request: RetrievalRequest) -> RetrievalResponse:
+    def retrieve(repository_id: UUID, request: RetrievalRequest, http_request: Request) -> RetrievalResponse:
         try:
             snapshot = repository_service.snapshot(repository_id)
         except RepositoryNotFoundError as error:
@@ -59,6 +60,7 @@ def create_retrieval_router(repository_service: RepositoryService) -> APIRouter:
             language=request.language,
             symbols_only=request.symbols_only,
         )
+        audit_log("repository.query", repository_id, http_request, query=request.query)
         return RetrievalResponse(
             repository_id=repository_id,
             query=request.query,
