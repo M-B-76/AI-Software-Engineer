@@ -156,6 +156,33 @@ class RepositoryService:
             shutil.rmtree(clone_root, onerror=clear_readonly_and_retry)
         logger.info("repository deleted", extra={"repository_id": str(repository_id)})
 
+    def cleanup_orphaned_clones(self) -> tuple[str, ...]:
+        """Removes clone directories under storage_root that don't belong
+        to any known repository - e.g. left behind by a crash between a
+        successful clone and the database write that would have recorded
+        it. Returns the names of the directories removed.
+
+        Retention policy: a repository's clone and database record are
+        deleted together, immediately, via delete() - there is no
+        separate expiry for a repository a user hasn't explicitly
+        deleted, including one left in "failed" status, since this is an
+        interactive local tool where a failed job is often something the
+        user wants to inspect or retry rather than have silently cleaned
+        up. This method only clears genuinely orphaned directories that
+        no repository record points to at all.
+        """
+        if not self._storage_root.is_dir():
+            return ()
+        known_ids = {str(repository_id) for repository_id in self._repositories}
+        removed: list[str] = []
+        for entry in self._storage_root.iterdir():
+            if not entry.is_dir() or entry.name in known_ids:
+                continue
+            shutil.rmtree(entry, onerror=clear_readonly_and_retry)
+            removed.append(entry.name)
+            logger.info("removed orphaned clone directory", extra={"directory": entry.name})
+        return tuple(removed)
+
     def start_indexing(
         self,
         repository_id: UUID,

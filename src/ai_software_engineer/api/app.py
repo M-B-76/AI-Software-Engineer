@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from ai_software_engineer.api.chat import create_chat_router
 from ai_software_engineer.api.explorer import create_explorer_router
 from ai_software_engineer.api.graph import create_graph_router
+from ai_software_engineer.api.maintenance import create_maintenance_router
 from ai_software_engineer.api.metrics import create_metrics_router
 from ai_software_engineer.api.rate_limit import RateLimiter, RateLimitMiddleware
 from ai_software_engineer.api.repositories import repository_service
@@ -48,6 +49,7 @@ app.include_router(create_explorer_router(repository_service))
 app.include_router(create_chat_router(repository_service))
 app.include_router(create_graph_router(repository_service))
 app.include_router(create_metrics_router(repository_service))
+app.include_router(create_maintenance_router(repository_service))
 
 
 @app.get("/health", response_model=HealthResponse, tags=["operations"])

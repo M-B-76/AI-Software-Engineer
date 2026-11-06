@@ -47,12 +47,18 @@ def test_every_frontend_endpoint_exists_in_the_backend_schema() -> None:
     assert missing == []
 
 
-# Endpoints the backend serves with no frontend consumer, by design - the
-# UI gets by with GET /repositories (the list) plus locally-patched state
-# instead of ever fetching a single repository by id. Anything showing up
-# here that isn't a deliberate exemption like this one means api.ts forgot
-# to call a new endpoint, or the contract list above wasn't updated for it.
-_BACKEND_ONLY_ENDPOINTS = {("GET", "/repositories/{repository_id}")}
+# Endpoints the backend serves with no frontend consumer, by design.
+# Anything showing up here that isn't a deliberate exemption like these
+# means api.ts forgot to call a new endpoint, or the contract list above
+# wasn't updated for it.
+_BACKEND_ONLY_ENDPOINTS = {
+    # The UI gets by with GET /repositories (the list) plus locally-
+    # patched state instead of ever fetching a single repository by id.
+    ("GET", "/repositories/{repository_id}"),
+    # Operational maintenance action with no UI control - triggered
+    # manually or by an external scheduler, not from the app itself.
+    ("POST", "/maintenance/cleanup-orphaned-clones"),
+}
 
 
 def test_the_contract_list_itself_is_not_missing_a_real_endpoint() -> None:
