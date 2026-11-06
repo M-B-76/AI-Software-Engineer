@@ -10,6 +10,7 @@ from ai_software_engineer.repositories.models import (
     RepositoryCreate,
 )
 from ai_software_engineer.repositories.service import (
+    IndexingInProgressError,
     RepositoryNotFoundError,
     RepositoryService,
 )
@@ -58,6 +59,8 @@ def index_repository(repository_id: UUID, request: IndexRequest) -> IndexStatus:
         )
     except RepositoryNotFoundError as error:
         raise HTTPException(status_code=404, detail="Repository not found") from error
+    except IndexingInProgressError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @router.get("/{repository_id}/index", response_model=IndexStatus)

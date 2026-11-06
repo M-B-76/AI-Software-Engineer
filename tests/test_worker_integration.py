@@ -11,7 +11,9 @@ import subprocess
 from pathlib import Path
 from uuid import uuid4
 
-from ai_software_engineer.repositories.worker import RepositoryIndexer
+import pytest
+
+from ai_software_engineer.repositories.worker import IndexingError, RepositoryIndexer
 
 
 def _init_local_repository(root: Path) -> Path:
@@ -57,3 +59,17 @@ def test_indexer_resolves_the_default_branch_via_ls_remote(tmp_path: Path) -> No
     snapshot = indexer.index(repository_id, origin.as_uri(), "default")
 
     assert [file.path for file in snapshot.parsed_files] == [Path("service.py")]
+
+
+def test_indexer_rejects_a_clone_over_the_size_limit(tmp_path: Path) -> None:
+    origin = _init_local_repository(tmp_path)
+    destination_root = tmp_path / "repositories"
+    # The committed file is well over 100 bytes, so a 100-byte limit is
+    # guaranteed to trip without needing a multi-megabyte fixture.
+    indexer = RepositoryIndexer(destination_root, max_clone_bytes=100)
+    repository_id = uuid4()
+
+    with pytest.raises(IndexingError, match="too large"):
+        indexer.index(repository_id, origin.as_uri(), "main")
+
+    assert not (destination_root / str(repository_id)).exists()

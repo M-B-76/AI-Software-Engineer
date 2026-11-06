@@ -35,6 +35,12 @@ class RepositoryNotFoundError(LookupError):
     """Raised when a repository identifier is not registered."""
 
 
+class IndexingInProgressError(RuntimeError):
+    """Raised when indexing is requested for a repository that already has
+    a queued or running job - letting two jobs run concurrently would have
+    them race on the same clone directory."""
+
+
 class RepositoryService:
     def __init__(
         self,
@@ -128,6 +134,10 @@ class RepositoryService:
         exclude_patterns: tuple[str, ...] = (),
     ) -> IndexStatus:
         repository = self.get(repository_id)
+        if repository.status in (RepositoryStatus.QUEUED, RepositoryStatus.INDEXING):
+            raise IndexingInProgressError(
+                f"Repository {repository_id} is already {repository.status.value}"
+            )
         job_id = uuid4()
         indexing_repository = repository.model_copy(update={"status": RepositoryStatus.QUEUED})
         self._repositories[repository_id] = indexing_repository
