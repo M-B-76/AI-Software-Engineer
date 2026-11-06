@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from ai_software_engineer.api.chat import create_chat_router
 from ai_software_engineer.api.explorer import create_explorer_router
 from ai_software_engineer.api.graph import create_graph_router
+from ai_software_engineer.api.rate_limit import RateLimiter, RateLimitMiddleware
 from ai_software_engineer.api.repositories import repository_service
 from ai_software_engineer.api.repositories import router as repositories_router
 from ai_software_engineer.api.retrieval import create_retrieval_router
@@ -29,6 +30,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Per-client, fixed-window limits. The two expensive POST endpoints (clone
+# + parse a repository, run LLM inference) get a tighter budget than
+# everything else, which is mostly cheap in-memory reads.
+rate_limiter = RateLimiter(
+    rules={
+        "/index": (20, 60),
+        "/ask": (20, 60),
+    },
+    default=(300, 60),
+)
+app.add_middleware(RateLimitMiddleware, limiter=rate_limiter)
 app.include_router(repositories_router)
 app.include_router(create_retrieval_router(repository_service))
 app.include_router(create_explorer_router(repository_service))
