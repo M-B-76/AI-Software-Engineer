@@ -43,7 +43,6 @@ def repository_with_a_file(tmp_path: Path):
         "..%2Fsecret.txt",  # URL-encoded parent traversal
         "%2e%2e%2fsecret.txt",  # fully URL-encoded parent traversal
         "a%2f..%2f..%2fsecret.txt",  # nested traversal that only escapes after joining
-        "..%5Csecret.txt",  # URL-encoded Windows-style backslash traversal
     ],
 )
 def test_rejects_various_path_traversal_payloads(repository_with_a_file, requested_path: str) -> None:
@@ -51,6 +50,20 @@ def test_rejects_various_path_traversal_payloads(repository_with_a_file, request
 
     assert response.status_code == 400
     assert response.json() == {"detail": "Invalid file path"}
+
+
+def test_a_backslash_traversal_payload_cannot_escape_the_repository(repository_with_a_file) -> None:
+    # "\" is a path separator to Windows' Path but an ordinary filename
+    # character to PurePosixPath (used for the initial traversal check)
+    # and to POSIX's own Path - so this one payload legitimately produces
+    # a different, platform-dependent status code: on Windows, joining
+    # re-splits it into a real ".." component, which the resolve()+
+    # relative_to() check then catches (400); on Linux/macOS it's just an
+    # oddly-named, nonexistent file, so it 404s instead. Both are safe -
+    # neither platform ever reads anything outside the repository.
+    response = client.get(f"/repositories/{repository_with_a_file.id}/files/..%5Csecret.txt")
+
+    assert response.status_code in {400, 404}
 
 
 def test_rejects_an_absolute_path_request(repository_with_a_file) -> None:
