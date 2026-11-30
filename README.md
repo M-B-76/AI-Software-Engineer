@@ -1,10 +1,34 @@
 # AI Software Engineer
 
-Repository intelligence and AI-assisted software engineering platform. Point it at a public git repository and it clones, parses, and indexes the codebase, builds a knowledge graph of files/symbols/dependencies, and exposes a hybrid retrieval layer and an LLM-backed chat interface grounded in the real source.
+[![CI](https://github.com/M-B-76/AI-Software-Engineer/actions/workflows/ci.yml/badge.svg)](https://github.com/M-B-76/AI-Software-Engineer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-- **Backend**: FastAPI (Python 3.11+), in-memory snapshots + a SQLite-backed repository/job registry.
+Repository intelligence and AI-assisted software engineering platform. Point it at a public git repository and it clones, parses, and indexes the codebase. It then builds a knowledge graph of files, symbols, and dependencies, and exposes a hybrid retrieval layer and an LLM-backed chat interface grounded in the real source.
+
+- **Backend**: FastAPI (Python 3.11+), in-memory snapshots, and a SQLite-backed repository/job registry.
 - **Frontend**: React + Vite + TypeScript.
-- **LLM inference**: Ollama (default model `qwen2.5:7b`), via a pluggable `InferenceProvider`.
+- **LLM inference**: Ollama (default model `qwen2.5:7b`), via a pluggable `InferenceProvider`. It runs fully locally, with no API keys.
+
+## Features
+
+- **Index any public git repository** in the background, with job history, cancellation, and incremental re-indexing.
+- **Parse code into symbols and dependencies**: real AST parsing for Python, heuristic parsing for JavaScript/TypeScript and Go.
+- **Hybrid search** that blends semantic, exact-match, symbol, and dependency signals, and shows *why* each result ranked where it did.
+- **Interactive knowledge graph** of files, symbols, and dependencies, linked to the source explorer.
+- **Source explorer** with a file tree, search, syntax highlighting, and symbol/dependency navigation.
+- **Grounded chat**: answers cite the actual source, say so when the evidence is insufficient, and flag citations the model wasn't given.
+
+## Quickstart
+
+Prerequisites: **Python 3.11+**, **Node.js 20+**, and **git** on your `PATH`. For chat, also install [Ollama](https://ollama.com).
+
+```bash
+git clone https://github.com/M-B-76/AI-Software-Engineer.git
+cd AI-Software-Engineer
+scripts/setup.sh            # creates .venv, installs backend + frontend deps (use Git Bash on Windows)
+```
+
+Then start the backend and frontend in two terminals (see below), open `http://localhost:5173`, register a repository URL such as `https://github.com/psf/requests`, then click **Queue indexing**. Once the status is `ready`, you can search, browse, explore the graph, and chat.
 
 ## Local development
 
@@ -27,7 +51,7 @@ npm install
 npm run dev
 ```
 
-Serves on `http://localhost:5173` and talks to the backend at `http://localhost:8000` by default.
+Serves on `http://localhost:5173` and talks to the backend at `http://localhost:8000` by default. The backend's CORS policy only allows `http://localhost:5173` (set in `api/app.py`). If you serve the frontend from a different origin, add it there.
 
 ### Environment variables
 
@@ -66,11 +90,44 @@ All three register and clean up their own temporary repositories.
 - **Knowledge graph**: `GET /repositories/{id}/graph` returns a bounded neighborhood (depth + optional entity/relationship filters, capped at 200 nodes) around a focus entity - defaults to the repository root.
 - **Chat**: `POST /repositories/{id}/ask` runs the same retrieval signals as tool calls for the LLM, returns an answer with citations into the actual source, and flags the response if the model cites evidence outside what it was given.
 
-See `PROJECT_TODO.md` for the full roadmap, what's implemented vs. not, and the honest caveats on partial implementations (e.g. which languages have a real parser, what the in-memory vector store can't yet scale to).
+### API overview
+
+Full interactive docs are at `http://localhost:8000/docs` once the backend is running.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/health` | Liveness check |
+| `GET` | `/metrics` | Repository counts by status, active jobs, retriever cache size |
+| `POST` | `/repositories` | Register a repository (`name`, `source_url`) |
+| `GET` | `/repositories` | List repositories |
+| `GET` / `DELETE` | `/repositories/{id}` | Get, or delete along with its clone |
+| `POST` / `GET` / `DELETE` | `/repositories/{id}/index` | Start, poll, or cancel indexing |
+| `GET` | `/repositories/{id}/jobs` | Indexing job history |
+| `GET` | `/repositories/{id}/files[/{path}]` | List files, or read one file |
+| `GET` | `/repositories/{id}/symbols` · `/dependencies` · `/stats` | Parsed symbols, imports, language stats |
+| `POST` | `/repositories/{id}/query` | Hybrid retrieval |
+| `GET` | `/repositories/{id}/graph` | Knowledge graph neighborhood |
+| `POST` | `/repositories/{id}/ask` | Grounded chat (needs Ollama) |
+| `POST` | `/maintenance/cleanup-orphaned-clones` | Remove clone directories with no registered repository |
+
+## Project layout
+
+```
+src/ai_software_engineer/
+  api/               FastAPI app and routers (repositories, explorer, retrieval, graph, chat, ops)
+  repositories/      clone/ingest worker, parsers, dependency resolution, SQLite store
+  retrieval/         chunking, embeddings, vector store, hybrid retriever + cache
+  knowledge_graph/   graph model and builder
+  orchestration/     chat planner, tools, inference provider, citation verification
+frontend/src/        React app (dashboard, explorer, graph, chat)
+tests/               pytest suite (unit, API, contract, security, integration)
+scripts/             setup and live benchmark/evaluation scripts
+docs/                decision records and vision diagrams (see docs/README.md)
+```
 
 ## Deployment status
 
-**Local development is the only supported mode today.** Before considering staging or production, the roadmap in `PROJECT_TODO.md` identifies what's missing - most importantly:
+**Local development is the only supported mode today.** Before considering staging or production, the main things missing are:
 
 - No authentication, authorization, or multi-user isolation - this is a single-tenant local tool.
 - No containerization (no Dockerfile / compose setup yet).
@@ -78,4 +135,14 @@ See `PROJECT_TODO.md` for the full roadmap, what's implemented vs. not, and the 
 - No secrets management beyond plain environment variables.
 - No monitoring/alerting integration (a `/metrics` JSON snapshot endpoint exists, but nothing scrapes or alerts on it).
 
-None of this blocks running it locally against your own repositories - it just means "deploy this for other people to use" is not yet a solved problem here.
+None of this blocks running it locally against your own repositories. It just means "deploy this for other people to use" is not yet a solved problem here. Don't expose the backend to an untrusted network; see [SECURITY.md](SECURITY.md).
+
+## Documentation
+
+- [docs/decisions/](docs/decisions/) holds the architecture decision records.
+- [docs/](docs/README.md) has the vision diagrams. They describe the full intended platform, much of which isn't built yet.
+- [CHANGELOG.md](CHANGELOG.md) has the release notes.
+
+## License
+
+[MIT](LICENSE)
